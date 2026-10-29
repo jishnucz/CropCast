@@ -1,9 +1,8 @@
 /**
- * 🌾 AgriDSS Service Worker
- * Enables offline access for farmers in remote areas
+ * CropCast service worker: caches the app shell so it opens without a connection.
  */
 
-const CACHE_NAME = 'agridss-v1';
+const CACHE_NAME = 'cropcast-v2';
 const OFFLINE_URL = '/offline.html';
 
 // Files to cache for offline use
@@ -12,33 +11,8 @@ const STATIC_ASSETS = [
   '/index.html',
   '/offline.html',
   '/manifest.json',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png'
+  '/icon.svg'
 ];
-
-// Crop data to cache locally
-const CROP_DATA = {
-  rice: {
-    stages: ['Nursery', 'Transplanting', 'Tillering', 'Flowering', 'Grain Filling', 'Harvest'],
-    duration: [20, 15, 30, 20, 25, 10],
-    water_needs: ['High', 'Very High', 'High', 'Medium', 'Low', 'None'],
-    fertilizer: {
-      basal: 'Apply 50kg/ha NPK before transplanting',
-      tillering: 'Apply 30kg/ha Urea at 3 weeks',
-      panicle: 'Apply 20kg/ha Potash at flowering'
-    }
-  },
-  coconut: {
-    maintenance: 'Apply 500g NPK per palm annually',
-    irrigation: '40-50 liters per palm every 4 days in summer',
-    pest_watch: ['Rhinoceros beetle', 'Red palm weevil', 'Leaf rot']
-  },
-  banana: {
-    duration: '12-14 months to harvest',
-    spacing: '2m x 2m for Nendran variety',
-    irrigation: 'Weekly irrigation, avoid waterlogging'
-  }
-};
 
 // Install event - cache static assets
 self.addEventListener('install', (event) => {
@@ -76,16 +50,8 @@ self.addEventListener('fetch', (event) => {
   if (event.request.url.includes('/api/')) {
     event.respondWith(
       fetch(event.request)
-        .catch(() => {
-          // Return cached crop data for offline API calls
-          return new Response(JSON.stringify({
-            offline: true,
-            message: 'You are offline. Showing cached data.',
-            crop_data: CROP_DATA
-          }), {
-            headers: { 'Content-Type': 'application/json' }
-          });
-        })
+        // offline: fail clearly (503) so the app falls back to the forecast it saved on this device
+        .catch(() => new Response(JSON.stringify({ detail: 'offline' }), { status: 503, headers: { 'Content-Type': 'application/json' } }))
     );
     return;
   }
@@ -139,11 +105,11 @@ async function syncData() {
 // Push notifications for alerts
 self.addEventListener('push', (event) => {
   const data = event.data?.json() || {};
-  const title = data.title || '🌾 AgriDSS Alert';
+  const title = data.title || 'CropCast alert';
   const options = {
-    body: data.body || 'New farming advisory available',
-    icon: '/icons/icon-192.png',
-    badge: '/icons/icon-192.png',
+    body: data.body || 'A new weather hazard alert is available',
+    icon: '/icon.svg',
+    badge: '/icon.svg',
     vibrate: [200, 100, 200],
     data: data.url || '/'
   };

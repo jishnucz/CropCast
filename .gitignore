@@ -47,22 +47,12 @@ Thumbs.db
 *.key
 secrets.json
 
-# Generated reports and submission artifacts
-Final_Report/
-paper_assets/
-research_analysis/reports/
-research_analysis/notebooks/
-research_analysis/figures/
-research_analysis/data/ERA5/
-research_analysis/data/extended/
-research_analysis/data/external_india/
-research_analysis/data/india_data_registry.csv
-research_analysis/figures/mtech_nb/
-research_analysis/figures/mtech_notebook/
-research_analysis/figures/production/
-research_analysis/CB.SC.P2CSE24019_*.pptx
-research_analysis/PPT.pptx
-COLLEGE_SUBMISSION_REPORT.docx
+# Research pipeline: raw downloads and the live forecast log (regenerate with python -m research.fetch)
+research/data/raw/
+backend/live_log.jsonl
+
+# Personal documents and the old Phase-1 material (kept locally, not part of the repository)
+research_analysis/
 *.pptx
 *.docx
 *.pdf

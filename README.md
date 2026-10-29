@@ -1,134 +1,130 @@
-# Palakkad Agricultural Decision Support System
+# Palakkad Crop-Stage Weather Alerts
 
-Palakkad DSS is a web application for crop advisory and crop image classification. It combines a FastAPI backend, a React frontend, local machine-learning models, and district-level agricultural data to support agricultural decision-making.
+Machine-learning post-processing of operational weather forecasts (GFS, ECMWF IFS, ICON) to produce calibrated,
+rice-stage-specific weather-hazard probabilities for 12 locations in Palakkad district, Kerala, plus a FastAPI +
+React app that serves the forecasts live.
 
-## Overview
+**Research question.** Does ML post-processing of NWP forecasts improve the skill and decision value of
+crop-stage hazard alerts (heavy rain, heat, dry days) at lead times of 1–6 days?
 
-The application provides:
+The design and the reasons the earlier crop-stress-index (CCSI) approach was dropped are in
+[docs/specs/2026-10-29-nwp-crop-alerts-design.md](docs/specs/2026-10-29-nwp-crop-alerts-design.md).
 
-- Climate stress assessment for a selected location, crop, and date range
-- Crop image classification with model-based recommendations
-- Weather-aware advisory logic
-- A browser-based dashboard for daily use
-- Local model inference with external weather data from Open-Meteo
+## Results
 
-## Repository Structure
+All numbers come from [research/results/metrics.json](research/results/metrics.json), produced by
+`python -m research.evaluate`. See the "Analysis & Research" tab in the app for the full tables.
 
-- `backend/` - FastAPI application, DSS logic, classifiers, templates, and model assets
-- `frontend/` - React application built with Vite
-- `data/` - CSV datasets used by the backend and supporting analysis
-- `research_analysis/` - Research notebooks, scripts, and intermediate analysis artifacts
-- `requirements.txt` - Python dependencies for the backend
-- `frontend/package.json` - Frontend dependencies and scripts
-- `QUICK_START.md` - Short setup guide
+47,148 forecast–observation pairs, 12 locations, 1 January 2025 to 22 October 2026, lead days 1–6, cross-validated in
+two-month blocks with a 7-day buffer. CRPS skill (CRPSS) against the 1991–2020 ERA5 daily climatology; higher is better.
 
-## Requirements
+| Method | Tmax | Tmin | Rain | Rain vs IMD gauges (2025) |
+|---|---|---|---|---|
+| Raw three-model ensemble | −1.0% | −66.8% | 12.6% | 9.6% |
+| Linear MOS | 23.4% | 13.4% | 11.6% | 9.0% |
+| LightGBM quantile | 20.2% | 12.0% | 16.7% | 11.3% |
+| Model-token Transformer | 19.5% | 17.7% | 16.4% | 9.9% |
+| **Quantile neural network (deployed)** | **23.5%** | **20.8%** | **17.6%** | **15.3%** |
 
-- Python 3.12 or later
-- Node.js 18 or later
-- Git
-- A Python virtual environment is recommended
+- The QRNN has the lowest CRPS for all three variables. Diebold–Mariano tests show it is significantly better than
+  LightGBM and the Transformer for temperature, and than MOS for Tmin and rain. It is level with MOS for Tmax (p = 0.96).
+- Hazard warnings are mixed. Post-processing improves heat warnings (Brier skill for heat ≥ 36 °C: raw −0.04, MOS
+  0.27, QRNN 0.21) and dry-day warnings, and raises the ROC AUC for rain ≥ 35.5 mm from 0.72 to 0.83. The raw
+  ensemble still has the better Brier skill for rare heavy rain (0.19 vs 0.08), because the quantile models cannot
+  express probabilities below 5%.
+- Against NASA POWER instead of ERA5, the temperature gains disappear. Part of what is learned is ERA5-specific bias.
+- Trained on 2025 and tested on 2026, MOS is best for temperature (27.8%, 20.3%) and LightGBM for rain (14.1%).
+- Stage-specific scoring is only possible for germination (rain) and grain filling (dry days). The record has no
+  heat events in the vegetative or flowering windows, and too few heavy-rain days at maturity.
 
-## Setup
+## Repository layout
 
-### Backend dependencies
+| Path | Contents |
+|---|---|
+| `research/` | Reproducible study: `fetch` → `dataset` → `evaluate` → `figures`, plus `monitor` for live verification |
+| `research/data/` | Paired forecast/observation table and ERA5 climatology (tracked); `raw/` downloads are gitignored |
+| `research/results/` | `metrics.json` (all scores, CIs, significance tests) |
+| `research/figures/` | Paper figures generated from `metrics.json` |
+| `backend/` | FastAPI app; `nwp_advisory.py` serves live forecasts; `nwp_models/` holds the trained models |
+| `frontend/` | React (Vite) dashboard |
+| `data/` | Palakkad locations, rice stage calendar, crop thresholds |
+| `docs/specs/` | Study design |
 
-From the repository root:
+## Reproduce the study
 
 ```bash
 python -m pip install -r requirements.txt
+python -m research.fetch      # ~10 min; Open-Meteo + NASA POWER, no API keys
+python -m research.dataset    # builds research/data/pairs.csv.gz and climatology.csv.gz
+python -m research.evaluate   # cross-validation, significance tests, trains backend/nwp_models/
+python -m research.figures    # research/figures/*.png
+python -m research.metrics    # self-check of the scoring functions
 ```
 
-### Frontend dependencies
+`research/data/pairs.csv.gz` is committed, so `evaluate` and `figures` run without downloading anything.
+
+## Run the app (CropCast)
 
 ```bash
-cd frontend
-npm install
+cd backend && python -m uvicorn app:app --port 8000
+cd frontend && npm install && npm run dev      # http://localhost:5173
 ```
 
-## Running the application
+If those ports are taken, run the backend on another port and point the frontend at it:
+`CORS_ORIGINS=http://127.0.0.1:5180 python -m uvicorn app:app --port 8010` and
+`VITE_API_URL=http://127.0.0.1:8010 npx vite --port 5180`.
 
-Run the backend and frontend in separate terminals.
+What the app does, all from live data:
 
-### Backend
+| Page | What it shows | Data |
+|---|---|---|
+| This week | Current conditions, six-day strip (rain, temperature, stage risk), advice, hazard chances, forecast ranges; CSV download and WhatsApp share | `/api/forecast/*`, `/api/weather/current/*` |
+| District map | Highest chance of a chosen hazard at every location | `/api/forecast/district` |
+| Ask the advisor | Typed or spoken questions and leaf photos, answered with cited live data | `/api/ai-agent/query`, `/classify-crop` |
+| Leaf check | Rice leaf blast / brown spot / healthy, with the classifier's probabilities; photo, camera or video | `/classify-crop`, `/api/analyze-video` |
+| Farm planner | Stage calendar, six-day crop water balance (FAO-56), pest scouting guide, input and cost planner, schemes | `/api/calendar`, `/api/water` |
+| Accuracy | Every verification table and chart | `/api/research/results` |
+| Help and offline | Saved forecast, how to read the forecast, helpline | local storage |
 
-Start the backend from the `backend` directory so the relative model paths resolve correctly.
+The interface is available in English, Malayalam, Tamil and Hindi. The last forecast is saved on the device and shown
+with its date when there is no connection.
 
-```bash
-cd backend
-python -m uvicorn app:app --reload --port 8000
-```
+Main endpoints:
 
-### Frontend
+- `GET /api/forecast/{location}?season=Mundakan&sowing_date=2026-10-01` and `GET /api/forecast/point?lat=&lon=`: days 1–6, quantiles, hazard probabilities, rice stage, advice
+- `GET /api/water?location=&season=&sowing_date=`: crop water use (Kc × ET₀) against forecast rain
+- `GET /api/calendar?season=`: rice stage calendar
+- `GET /api/locations`, `GET /api/forecast/district`, `GET /api/research/results`, `GET /api/health`
+- `POST /classify-crop`, `POST /api/analyze-video`, `POST /api/ai-agent/query`
 
-```bash
-cd frontend
-npm run dev
-```
+Every forecast request for a named location is logged to `backend/live_log.jsonl`; `python -m research.monitor`
+scores those forecasts against ERA5 once it is available (about 5 days later).
 
-The frontend usually runs at `http://localhost:5174`.
+Optional environment variables: `JWT_SECRET`, `MONGO_URI`, `PRICE_API_KEY` (data.gov.in), `CORS_ORIGINS`, and
+`VITE_API_URL` for the frontend.
 
-## Important runtime assets
+## Data sources
 
-The backend expects trained model files in these locations:
+- Archived lead-time forecasts: Open-Meteo Previous Runs API (`gfs_seamless`, `ecmwf_ifs025`, `icon_seamless`)
+- Reference: ERA5 via the Open-Meteo archive API; IMD 0.25° gauge-based gridded rainfall (2025) and NASA POWER as independent checks
+- Live: Open-Meteo forecast API (forecasts, current conditions, FAO-56 reference evapotranspiration)
+- Leaf disease classifier: `wambugu71/crop_leaf_diseases_vit` (rice: leaf blast, brown spot, healthy); captions: BLIP
+- Rice stages and thresholds: `data/palakkad_rice_stage_calendar.csv`, `data/palakkad_crop_stress_thresholds.csv`
 
-- `backend/model/`
-- `backend/models/`
+## Limitations
 
-Do not rename or move these directories unless the model-loading code is updated as well.
+- About 22 months of multi-model lead-time forecasts; rare events have wide confidence intervals.
+- ERA5 is a reanalysis, not station observations. IMD station data would strengthen the verification.
+- Hazards are weather-based; no yield or field damage records are used.
+- Alathur and Sreekrishnapuram share the same ERA5 and GFS grid cells, so Sreekrishnapuram is excluded; some other
+  locations share a single model's grid cell.
+- The leaf classifier covers only three rice classes; sheath blight, bacterial blight and other problems are not detected.
+- The water balance counts 80% of forecast rain as effective and leaves percolation to the user's soil choice.
 
-## Main API Endpoints
+## Future extensions
 
-### Climate and DSS analysis
-
-`POST /dss`
-
-Example payload:
-
-```json
-{
-  "location": "Palakkad",
-  "crop": "rice",
-  "sowing_date": "2024-06-15",
-  "check_date": "2024-07-15"
-}
-```
-
-### Crop classification
-
-`POST /classify-crop`
-
-Send a multipart form request with an image file field named `file`.
-
-## Development Notes
-
-- The backend loads local model assets at startup.
-- Some first-run warnings from TensorFlow or external model checks may appear during initialization.
-- The frontend is intended to be run as a browser application during development.
-
-## Troubleshooting
-
-If the backend does not start:
-
-- Run it from the `backend` directory.
-- Confirm that the model files exist in `backend/model/` and `backend/models/`.
-- Check that port `8000` is available.
-
-If the frontend does not load:
-
-- Confirm that the backend is running.
-- Verify the frontend is pointing to the correct backend URL.
-- Reinstall frontend dependencies with `npm install` if needed.
-
-If model loading fails:
-
-- Check that `lstm_model.h5`, `lstm_model.keras`, and the files under `backend/models/` are present.
-- Make sure the working directory is correct before starting the backend.
-
-## Project Notes
-
-The repository has been trimmed to keep application source, runtime assets, and essential datasets while removing generated reports, thesis artifacts, and helper scripts.
-
-## License
-
-This project was developed for the Palakkad agricultural decision-support use case. Review dataset and model licensing before publishing it publicly.
+- IMD and KAU station observations as truth, and a longer forecast archive as it accumulates
+- ERA5-Land soil moisture as a predictor and target
+- Crop outcome records (yield, insurance claims) to measure decision value directly
+- More crops (coconut, banana, vegetables) and more districts, sharing one model across regions
+- SMS and WhatsApp push alerts when a stage-relevant hazard passes a farmer-chosen threshold

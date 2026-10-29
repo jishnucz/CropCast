@@ -5,7 +5,8 @@ import SplashScreenAgriFlyer from "./components/SplashScreenAgriFlyer";
 import Auth from "./components/Auth";
 
 function App() {
-  const [showSplash, setShowSplash] = useState(true);
+  // splash once per browser session, not on every reload
+  const [showSplash, setShowSplash] = useState(() => { try { return !sessionStorage.getItem("cc_splash"); } catch { return true; } });
   const [showLanding, setShowLanding] = useState(true);
   const [showAuth, setShowAuth] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -61,7 +62,7 @@ function App() {
   return (
     <>
       {/* Splash Screen - shown first */}
-      {showSplash && <SplashScreenAgriFlyer onComplete={() => setShowSplash(false)} />}
+      {showSplash && <SplashScreenAgriFlyer onComplete={() => { try { sessionStorage.setItem("cc_splash", "1"); } catch { /* ignore */ } setShowSplash(false); }} />}
       
       {/* Landing Page - shown after splash for non-authenticated users */}
       {!showSplash && !isAuthenticated && showLanding && (

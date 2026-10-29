@@ -72,7 +72,7 @@ def _parse_disease_label(label: str) -> dict:
 
 
 def classify_disease(image) -> list | None:
-    """Return top-3 disease predictions, or None when model unavailable."""
+    """Return every class with its probability, highest first (the UI shows the top 3 and the rice-only split), or None when the model is unavailable."""
     if disease_model is None or disease_processor is None:
         return None
     try:
@@ -81,7 +81,7 @@ def classify_disease(image) -> list | None:
         with torch.no_grad():
             logits = disease_model(**inputs).logits
         probs = torch.softmax(logits, dim=-1)[0]
-        top   = torch.topk(probs, k=min(3, probs.shape[0]))
+        top   = torch.topk(probs, k=probs.shape[0])
         out = []
         for p, idx in zip(top.values.tolist(), top.indices.tolist()):
             raw = disease_model.config.id2label[idx]
@@ -327,14 +327,9 @@ def classify_crop_from_image(image_file):
         caption1 = processor.decode(out[0], skip_special_tokens=True)
         captions.append(caption1)
         
-        # Conditional caption with agricultural context
-        prompts = [
-            "This is a photo of a",
-            "This field contains",
-            "The crop in this image is",
-            "The health condition of this plant is",
-            "This image shows a plant that appears"
-        ]
+        # One conditioned caption for health keywords. Each BLIP generation costs ~2.5 s on CPU; the diagnosis itself
+        # comes from the disease classifier below, so eight captions (20 s per photo) bought little.
+        prompts = ["The health condition of this plant is"]
         
         for prompt in prompts:
             try:
@@ -345,11 +340,7 @@ def classify_crop_from_image(image_file):
             except:
                 pass
         
-        # Disease-specific prompt to detect rot/disease
-        disease_prompts = [
-            "The plant condition is",
-            "This crop looks"
-        ]
+        disease_prompts = []
         for prompt in disease_prompts:
             try:
                 inputs = processor(images=image, text=prompt, return_tensors="pt")
@@ -405,8 +396,8 @@ def classify_crop_from_image(image_file):
                 detected_crop = crop
                 confidence_score = crop_matches
 
-        # Normalize confidence to 0-100 scale
-        confidence_score = min(95, max(30, confidence_score * 15 + 25))
+        # A caption keyword match is not a probability; only the disease model below supplies a real confidence.
+        confidence_score = None
 
         # Detect plant health
         health_info = detect_plant_health(color_analysis, combined_caption)

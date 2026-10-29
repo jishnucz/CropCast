@@ -5,25 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
     
     <!-- PWA Meta Tags -->
-    <meta name="theme-color" content="#16a34a" />
-    <meta name="description" content="AgriDSS Palakkad - AI-powered farming assistant for Kerala farmers. Voice support in Malayalam, Tamil, Hindi. Works offline!" />
+    <meta name="theme-color" content="#15212c" />
+    <meta name="description" content="Six-day heavy rain, heat and dry-day probabilities for rice fields, corrected with machine learning and matched to crop stage." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="AgriDSS" />
+    <meta name="apple-mobile-web-app-title" content="CropCast" />
     <meta name="mobile-web-app-capable" content="yes" />
-    
-    <!-- Icons -->
+
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-    <link rel="apple-touch-icon" href="/icon-192.png" />
-    
-    <!-- PWA Manifest -->
+    <link rel="apple-touch-icon" href="/icon.svg" />
     <link rel="manifest" href="/manifest.json" />
-    
-    <title>AgriDSS Palakkad - Smart Farming Assistant</title>
-    
-    <!-- Preload critical fonts for regional languages -->
+
+    <title>CropCast</title>
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Malayalam:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet" />
   </head>
   <body>
     <div id="root"></div>
@@ -56,13 +53,13 @@
             const registration = await navigator.serviceWorker.register('/sw.js', {
               scope: '/'
             });
-            console.log('✅ AgriDSS Service Worker registered:', registration.scope);
+            console.log('Service worker registered:', registration.scope);
 
             registration.addEventListener('updatefound', () => {
               const newWorker = registration.installing;
               newWorker.addEventListener('statechange', () => {
                 if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                  if (confirm('New version of AgriDSS available! Reload to update?')) {
+                  if (confirm('A new version of CropCast is available. Reload now?')) {
                     window.location.reload();
                   }
                 }
@@ -77,12 +74,12 @@
       // Handle offline/online events
       window.addEventListener('online', () => {
         document.body.classList.remove('offline');
-        console.log('🌐 Back online');
+        console.log('Back online');
       });
       
       window.addEventListener('offline', () => {
         document.body.classList.add('offline');
-        console.log('📴 Gone offline');
+        console.log('Offline');
       });
     </script>
   </body>

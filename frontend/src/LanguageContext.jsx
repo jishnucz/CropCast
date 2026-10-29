@@ -1,15 +1,22 @@
 import { createContext, useContext, useState } from "react";
-import { getTranslation } from "./translations";
+import { translate, LOCALE, SPEECH_LANG } from "./i18n";
 
-const LanguageContext = createContext();
+const LanguageContext = createContext(null);
+
+function initial() {
+  try { return localStorage.getItem("cc_lang") || "en"; } catch { return "en"; }
+}
 
 export const LanguageProvider = ({ children }) => {
-  const [language, setLanguage] = useState("en");
-
-  const t = (key) => getTranslation(language, key);
-
+  const [language, setLang] = useState(initial);
+  const setLanguage = (l) => {
+    setLang(l);
+    document.documentElement.lang = l;
+    try { localStorage.setItem("cc_lang", l); } catch { /* storage unavailable; keep for this session */ }
+  };
+  const t = (key, vars) => translate(language, key, vars);
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t }}>
+    <LanguageContext.Provider value={{ language, setLanguage, t, locale: LOCALE[language], speechLang: SPEECH_LANG[language] }}>
       {children}
     </LanguageContext.Provider>
   );
@@ -17,8 +24,6 @@ export const LanguageProvider = ({ children }) => {
 
 export const useLanguage = () => {
   const context = useContext(LanguageContext);
-  if (!context) {
-    throw new Error("useLanguage must be used within a LanguageProvider");
-  }
+  if (!context) throw new Error("useLanguage must be used within a LanguageProvider");
   return context;
 };

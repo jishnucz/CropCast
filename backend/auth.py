@@ -10,6 +10,7 @@ import bcrypt
 from datetime import datetime, timedelta
 import jwt
 import os
+import secrets
 import uuid
 
 # MongoDB connection
@@ -17,7 +18,7 @@ MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
 DB_NAME = "palakkad_dss"
 
 # JWT settings
-SECRET_KEY = os.getenv("JWT_SECRET", "palakkad-dss-secret-key-2026")
+SECRET_KEY = os.getenv("JWT_SECRET") or secrets.token_hex(32)  # without JWT_SECRET, tokens reset on restart
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_HOURS = 24
 

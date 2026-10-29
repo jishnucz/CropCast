@@ -1,495 +1,203 @@
-import { useState, useEffect } from "react";
-import {
-  Lightbulb, Zap, TreeDeciduous, Brain, Bot, ArrowLeftRight,
-  Target, Vote, CloudSun, Scale, BarChart3, TrendingUp, Calendar,
-  Wheat, RadioTower,
-} from "lucide-react";
-import CropPhysiologyAdvisor from "./CropPhysiologyAdvisor";
-import DataSourcesPanel from "./DataSourcesPanel";
-import UnifiedAgriDSS from "./UnifiedAgriDSS";
-import ModelComparisonPanel from "./ModelComparisonPanel";
-import SHAPExplanation from "./SHAPExplanation";
-import CropCalendar from "./CropCalendar";
-import IrrigationScheduler from "./IrrigationScheduler";
-import FarmInputCalculator from "./FarmInputCalculator";
-import PestForecast from "./PestForecast";
-import MarketPrices from "./MarketPrices";
-import HistoricalComparison from "./HistoricalComparison";
-import SoilHealth from "./SoilHealth";
-import NDVIViewer from "./NDVIViewer";
-import WeatherAlerts from "./WeatherAlerts";
-import GovernmentSchemes from "./GovernmentSchemes";
-import ClimateProjections from "./ClimateProjections";
-import TalukStressHeatmap from "./TalukStressHeatmap";
-import ErrorBoundary from "./ErrorBoundary";
+/** Accuracy: verification of the forecast post-processing. Every number comes from /api/research/results
+ * (research/results/metrics.json, written by `python -m research.evaluate`). */
+import { useEffect, useState } from "react";
+import { Info, AlertTriangle } from "lucide-react";
+import { LineChart, Legend, ReliabilityChart } from "./charts";
+import { getJSON } from "../api";
 
-const CSS = `
-  @keyframes ar-fade { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
-  @keyframes ar-bar  { from { width:0% } to { width:var(--w) } }
-  @keyframes ar-glow { 0%,100% { box-shadow:0 0 0 0 rgba(99,102,241,0); } 50% { box-shadow:0 0 20px 4px rgba(99,102,241,0.18); } }
-  .ar-tab-btn { transition: all 0.22s cubic-bezier(.4,0,.2,1) !important; }
-  .ar-tab-btn:hover { background:rgba(255,255,255,0.18) !important; transform:translateY(-1px) !important; }
-  .ar-tab-btn.ar-active { background:rgba(255,255,255,0.95) !important; color:#1e3a8a !important; font-weight:700 !important; box-shadow:0 4px 16px rgba(0,0,0,0.18) !important; }
-  .ar-acc-row { transition: all 0.2s ease !important; }
-  .ar-acc-row:hover { background:rgba(99,102,241,0.05) !important; }
-  .ar-card { transition: transform 0.2s, box-shadow 0.2s !important; }
-  .ar-card:hover { transform:translateY(-3px) !important; box-shadow:0 8px 32px rgba(30,58,138,0.13) !important; }
-  .ar-grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
-  @media(max-width:900px) { .ar-grid-2 { grid-template-columns:1fr !important; } }
-`;
-function inject(id, css) {
-  if (!document.querySelector(`style[data-id="${id}"]`)) {
-    const el = document.createElement("style");
-    el.setAttribute("data-id", id);
-    el.textContent = css;
-    document.head.appendChild(el);
-  }
-}
-
-// Ensemble Forecasting notebook (Palakkad_Ensemble_Forecasting.ipynb)
-// Trained 1984-2013 (54k seq), validated 2013-2020 (11.5k), tested 2020-2026 (11.6k)
-// 20 dynamic + 5 static features. Labels = CCSI tercile (33/33/33 balanced)
-const C1_MODELS = [
-  { name: "LightGBM",      Icon: Lightbulb,      acc: 86.39, f1: 86.56, auc: null, color: "#16a34a", note: "Best individual" },
-  { name: "BiLSTM (attn)", Icon: ArrowLeftRight, acc: 84.93, f1: 85.11, auc: null, color: "#15803d", note: "Best DL" },
-  { name: "RandomForest",  Icon: TreeDeciduous,  acc: 84.42, f1: 84.70, auc: null, color: "#166534", note: "" },
-  { name: "GRU",           Icon: Brain,          acc: 84.36, f1: 84.41, auc: null, color: "#22c55e", note: "" },
-  { name: "XGBoost",       Icon: Zap,            acc: 84.10, f1: 84.37, auc: null, color: "#4ade80", note: "" },
-  { name: "PatchTST",      Icon: Bot,            acc: 81.47, f1: 81.60, auc: null, color: "#86efac", note: "Transformer" },
-];
-
-// Ensemble outputs — winner of soft-vote vs stacking is locked on validation
-// Both are reported. Stacking won on this run (val 88.66 vs 88.59).
-const C2_MODELS = [
-  { name: "Stacking (final)",    Icon: Target,   acc: 86.37, f1: 86.51, auc: null, color: "#6366f1", note: "Validation winner" },
-  { name: "Soft-voting",         Icon: Vote,     acc: 85.88, f1: 86.07, auc: null, color: "#818cf8", note: "Val-tuned weights" },
-  { name: "WeatherSeq2Seq LSTM", Icon: CloudSun, acc: null,  f1: null,  auc: null, color: "#a5b4fc", note: "MAE 1.20°C @ d+1" },
-];
-
-// Ensemble notebook (Palakkad_Ensemble_Forecasting.ipynb) - weather forecast MAE
-// MAE on held-out test set, in °C (Tmax/Tmin) and mm/day (Rain)
-const HORIZONS = [
-  { label: "Day +1 (Tmax MAE)", acc: 1.20 },
-  { label: "Day +3 (Tmax MAE)", acc: 1.49 },
-  { label: "Day +7 (Tmax MAE)", acc: 1.73 },
-];
-
-const WHY_CARDS = [
-  {
-    Icon: Target,
-    title: "Why LightGBM beats deep models (86.39%)",
-    text: "On 77k sequences of 30-day windows × 25 features, tree boosting wins. LightGBM exploits the static taluk features (soil, elevation) immediately, where DL models have to relearn them. BiLSTM (84.93%) and GRU (84.36%) close the gap but never overtake. Final stacked ensemble: 86.37% — within 0.02% of LightGBM alone because the stacker correctly down-weights weaker models.",
-    color: "#16a34a",
-    bg: "linear-gradient(135deg,#f0fdf4,#dcfce7)",
-    border: "#bbf7d0",
-  },
-  {
-    Icon: Brain,
-    title: "Stacking beats soft voting (+0.49%)",
-    text: "Soft voting test: 85.88%. Stacking (logistic-regression meta-learner on validation probabilities): 86.37%. Stacking learns that LightGBM should dominate and PatchTST (81.47%) should be down-weighted heavily. The meta-learner is locked on the validation set — no test peek. F1 went from 0.8607 → 0.8651.",
-    color: "#1d4ed8",
-    bg: "linear-gradient(135deg,#eff6ff,#dbeafe)",
-    border: "#bfdbfe",
-  },
-  {
-    Icon: Scale,
-    title: "Why PatchTST underperforms (81.47%)",
-    text: "PatchTST divides 30 days into 6 patches of 5 days, then runs a 3-layer transformer encoder. For a 25-dim × 6-token sequence, the attention mechanism has too much capacity vs the signal. The RNN inductive bias (BiLSTM at 84.93%) is better matched to this short-window daily climate problem. We keep PatchTST in the ensemble so the stacker can verify its weights are minimal.",
-    color: "#7c3aed",
-    bg: "linear-gradient(135deg,#faf5ff,#ede9fe)",
-    border: "#ddd6fe",
-  },
-  {
-    Icon: CloudSun,
-    title: "Weather forecast beats climatology 2-3×",
-    text: "Seq2Seq LSTM trained to forecast next 7 days of Tmax/Tmin/Rain from 30-day input. MAE at d+1: Tmax 1.20°C, Tmin 0.59°C, Rain 4.47mm. Climatology baseline (predict the long-term mean): 3.31°C, 1.57°C, 7.14mm. Our 286k-param model is within ~2.5×ECMWF skill on a small dataset — defensible result.",
-    color: "#b45309",
-    bg: "linear-gradient(135deg,#fffbeb,#fef3c7)",
-    border: "#fde68a",
-  },
-];
-
-function AccuracyBar({ pct, color, animate }) {
-  return (
-    <div style={{ flex: 1, height: 8, background: "#f1f5f9", borderRadius: 4, overflow: "hidden" }}>
-      <div style={{
-        height: "100%", borderRadius: 4, background: color,
-        width: animate ? `${pct}%` : "0%",
-        transition: animate ? "width 1.2s cubic-bezier(.4,0,.2,1)" : "none",
-      }} />
-    </div>
-  );
-}
-
-function ModelAccuracyView() {
-  const [shown, setShown] = useState(false);
-  useEffect(() => { const t = setTimeout(() => setShown(true), 50); return () => clearTimeout(t); }, []);
-
-  return (
-    <div style={{ animation: "ar-fade 0.4s ease both" }}>
-      {/* Stress Classification Section */}
-      <div style={{ marginBottom: 28 }}>
-        <div style={s.sectionHead}>
-          <Target size={22} strokeWidth={2.2} color="#16a34a" />
-          <div>
-            <div style={s.sectionTitle}>Stress Classification — Ensemble of 6 Models</div>
-            <div style={s.sectionSub}>30-day weather window → Stress label (None / Low / High) via CCSI tercile</div>
-          </div>
-          <div style={{ ...s.taskBadge, background: "#dcfce7", color: "#16a34a", border: "1px solid #bbf7d0" }}>LightGBM 86.4% (best)</div>
-        </div>
-        <div style={s.tableWrap}>
-          <div style={s.tableHead}>
-            <span style={{ flex: 2 }}>Model</span>
-            <span style={{ flex: 3 }}>Accuracy</span>
-            <span style={{ width: 55, textAlign: "right" }}>F1</span>
-            <span style={{ width: 55, textAlign: "right" }}>AUC</span>
-          </div>
-          {C1_MODELS.map((m) => (
-            <div key={m.name} className="ar-acc-row" style={s.tableRow}>
-              <span style={{ flex: 2, display: "flex", alignItems: "center", gap: 8 }}>
-                <m.Icon size={16} strokeWidth={2.2} color={m.color} />
-                <span style={{ fontWeight: 600, color: "#1e293b", fontSize: "0.85rem" }}>{m.name}</span>
-                {m.note && <span style={{ fontSize: "0.65rem", background: m.color, color: "#fff", borderRadius: 99, padding: "2px 8px", fontWeight: 700 }}>{m.note}</span>}
-              </span>
-              <span style={{ flex: 3, display: "flex", alignItems: "center", gap: 10 }}>
-                <AccuracyBar pct={m.acc} color={m.color} animate={shown} />
-                <span style={{ fontWeight: 700, color: m.color, minWidth: 48, fontSize: "0.85rem" }}>{m.acc}%</span>
-              </span>
-              <span style={{ width: 55, textAlign: "right", color: "#475569", fontSize: "0.82rem" }}>{m.f1}%</span>
-              <span style={{ width: 55, textAlign: "right", color: "#475569", fontSize: "0.82rem" }}>{m.auc}%</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Ensemble Section */}
-      <div style={{ marginBottom: 28 }}>
-        <div style={s.sectionHead}>
-          <Target size={22} strokeWidth={2.2} color="#6366f1" />
-          <div>
-            <div style={s.sectionTitle}>Final Ensemble — Stacking Meta-Learner</div>
-            <div style={s.sectionSub}>Logistic regression over the 6 models' validation probabilities. Winner of soft-vote vs stacking is locked on validation.</div>
-          </div>
-          <div style={{ ...s.taskBadge, background: "#eff6ff", color: "#1d4ed8", border: "1px solid #bfdbfe" }}>Stacking 86.37% (final)</div>
-        </div>
-        <div style={s.tableWrap}>
-          <div style={s.tableHead}>
-            <span style={{ flex: 2 }}>Model</span>
-            <span style={{ flex: 3 }}>Accuracy</span>
-            <span style={{ width: 55, textAlign: "right" }}>F1</span>
-            <span style={{ width: 55, textAlign: "right" }}>AUC</span>
-          </div>
-          {C2_MODELS.map((m) => (
-            <div key={m.name} className="ar-acc-row" style={s.tableRow}>
-              <span style={{ flex: 2, display: "flex", alignItems: "center", gap: 8 }}>
-                <m.Icon size={16} strokeWidth={2.2} color={m.color} />
-                <span style={{ fontWeight: 600, color: "#1e293b", fontSize: "0.85rem" }}>{m.name}</span>
-                {m.note && <span style={{ fontSize: "0.65rem", background: m.color === "#94a3b8" ? "#64748b" : m.color, color: "#fff", borderRadius: 99, padding: "2px 8px", fontWeight: 700 }}>{m.note}</span>}
-              </span>
-              <span style={{ flex: 3, display: "flex", alignItems: "center", gap: 10 }}>
-                {m.acc != null && <AccuracyBar pct={m.acc} color={m.color} animate={shown} />}
-                {m.acc != null
-                  ? <span style={{ fontWeight: 700, color: m.color === "#e0e7ff" || m.color === "#c7d2fe" ? "#6366f1" : m.color, minWidth: 48, fontSize: "0.85rem" }}>{m.acc}%</span>
-                  : <span style={{ color: "#64748b", fontSize: "0.82rem", fontStyle: "italic" }}>regression model — see MAE</span>
-                }
-              </span>
-              <span style={{ width: 55, textAlign: "right", color: "#475569", fontSize: "0.82rem" }}>{m.f1 != null ? `${m.f1}%` : "—"}</span>
-              <span style={{ width: 55, textAlign: "right", color: "#475569", fontSize: "0.82rem" }}>{m.auc ? `${m.auc}%` : "—"}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* 7-Day Weather Forecast Skill */}
-      <div style={{ marginBottom: 28 }}>
-        <div style={s.sectionHead}>
-          <Calendar size={22} strokeWidth={2.2} color="#6366f1" />
-          <div>
-            <div style={s.sectionTitle}>Weather Forecast Skill — Seq2Seq LSTM</div>
-            <div style={s.sectionSub}>Tmax MAE in °C on held-out test set. Lower = better. Beats climatology by 2-3×.</div>
-          </div>
-        </div>
-        <div style={{ display: "flex", gap: 16 }}>
-          {HORIZONS.map((h) => (
-            <div key={h.label} className="ar-card" style={s.horizonCard}>
-              <div style={{ fontSize: "0.75rem", color: "#64748b", fontWeight: 600, textTransform: "uppercase", letterSpacing: 1 }}>{h.label}</div>
-              <div style={{ fontSize: "2rem", fontWeight: 800, color: "#6366f1", fontFamily: "'Inter',sans-serif", lineHeight: 1.1, marginTop: 6 }}>{h.acc}°C</div>
-              <div style={{ marginTop: 10 }}>
-                <AccuracyBar pct={Math.min(100, (1 - h.acc / 3.5) * 100)} color="#6366f1" animate={shown} />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Why cards */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 8 }}>
-        {WHY_CARDS.map((c) => (
-          <div key={c.title} className="ar-card" style={{ ...s.whyCard, background: c.bg, borderColor: c.border }}>
-            <div style={{ marginBottom: 10, color: c.color }}>
-              <c.Icon size={28} strokeWidth={2.2} />
-            </div>
-            <div style={{ fontWeight: 700, color: c.color, fontSize: "0.95rem", marginBottom: 8 }}>{c.title}</div>
-            <div style={{ fontSize: "0.82rem", color: "#374151", lineHeight: 1.6 }}>{c.text}</div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-import { Wrench, LineChart, Bell } from "lucide-react";
-
-const DEMO_FEATURES = { temperature: 28, precipitation: 120, soil_moisture: 0.35, wind_speed: 3.2, pressure: 1012 };
-
-const TABS = [
-  { id: "dss",        label: "DSS Analysis",    Icon: BarChart3 },
-  { id: "accuracy",   label: "Model Accuracy",  Icon: TrendingUp },
-  { id: "ai",         label: "AI Analysis",     Icon: Bot },
-  { id: "physiology", label: "Crop Physiology", Icon: Wheat },
-  { id: "tools",      label: "Farm Tools",      Icon: Wrench },
-  { id: "market",     label: "Market & Data",   Icon: LineChart },
-  { id: "alerts",     label: "Alerts & Support",Icon: Bell },
-];
-
-export default function AnalysisResearch({ detectedCrop }) {
-  inject("ar-styles", CSS);
-  const [tab, setTab] = useState("dss");
-
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
-      {/* Master header */}
-      <div style={s.header}>
-        <div style={s.headerTop}>
-          <div>
-            <h2 style={s.headerTitle}>Analysis & Research</h2>
-            <p style={s.headerSub}>AI-powered crop stress DSS · 42-year ERA5 record · 6-model stacking ensemble · MTech research</p>
-          </div>
-          <div style={s.headerStats}>
-            <div style={s.stat}><div style={s.statVal}>86.4%</div><div style={s.statLbl}>Stacking Ensemble</div></div>
-            <div style={s.statDiv} />
-            <div style={s.stat}><div style={s.statVal}>1.2°C</div><div style={s.statLbl}>Tmax MAE d+1</div></div>
-            <div style={s.statDiv} />
-            <div style={s.stat}><div style={s.statVal}>25</div><div style={s.statLbl}>Features</div></div>
-            <div style={s.statDiv} />
-            <div style={s.stat}><div style={s.statVal}>6</div><div style={s.statLbl}>Models</div></div>
-          </div>
-        </div>
-        <div style={s.tabStrip}>
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              className={"ar-tab-btn" + (tab === t.id ? " ar-active" : "")}
-              style={s.tabBtn}
-              onClick={() => setTab(t.id)}
-            >
-              <span style={{ marginRight: 6, display: "inline-flex", verticalAlign: "-2px" }}>
-                <t.Icon size={14} strokeWidth={2.4} />
-              </span>
-              {t.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Content */}
-      <div style={s.content} key={tab}>
-        {tab === "dss" && (
-          <ErrorBoundary>
-            <UnifiedAgriDSS detectedCrop={detectedCrop} />
-          </ErrorBoundary>
-        )}
-
-        {tab === "accuracy" && <ModelAccuracyView />}
-
-        {tab === "physiology" && (
-          <ErrorBoundary>
-            <div style={{ animation: "ar-fade 0.4s ease both" }}>
-              <CropPhysiologyAdvisor currentWeather={{ temp: 31.2, soil: 0.28, rain: 2.1 }} />
-            </div>
-          </ErrorBoundary>
-        )}
-
-        {tab === "ai" && (
-          <ErrorBoundary>
-            <div style={{ animation: "ar-fade 0.4s ease both" }}>
-              <div style={{ marginBottom: 20, padding: "12px 18px", background: "#eff6ff", borderRadius: 12, border: "1px solid #bfdbfe", fontSize: "0.85rem", color: "#1e40af" }}>
-                <strong>Note:</strong> Model comparison uses current weather inputs for real-time stress classification (C1 task). Research accuracies shown reflect the MTech notebook validation results.
-              </div>
-              <div className="ar-grid-2">
-                <ErrorBoundary><ModelComparisonPanel features={DEMO_FEATURES} /></ErrorBoundary>
-                <ErrorBoundary><SHAPExplanation features={DEMO_FEATURES} /></ErrorBoundary>
-              </div>
-            </div>
-          </ErrorBoundary>
-        )}
-
-        {tab === "tools" && (
-          <ErrorBoundary>
-            <div className="ar-grid-2" style={{ animation: "ar-fade 0.4s ease both" }}>
-              <CropCalendar crop="Rice" season="mundakan" sowingDate={new Date(Date.now() - 45 * 86400000).toISOString()} />
-              <IrrigationScheduler crop="Rice" soilType="clay loam" growthStage="tillering" temperature={28} rainfall={5} humidity={75} />
-              <FarmInputCalculator crop="Rice" area={1.5} season="kharif" />
-              <PestForecast temperature={28} humidity={75} rainfall={5} growthStage="tillering" />
-            </div>
-          </ErrorBoundary>
-        )}
-
-        {tab === "market" && (
-          <ErrorBoundary>
-            <div style={{ animation: "ar-fade 0.4s ease both", marginBottom: 24 }}>
-              <DataSourcesPanel />
-            </div>
-            <div className="ar-grid-2" style={{ animation: "ar-fade 0.4s ease both" }}>
-              <MarketPrices crop="Rice" variety="Jyothi" location="Palakkad" />
-              <HistoricalComparison crop="Rice" taluk="Central" currentYear={2025} />
-              <SoilHealth taluk="Central" crop="Rice" />
-              <NDVIViewer selectedTaluk="Central" date={new Date().toISOString()} />
-            </div>
-          </ErrorBoundary>
-        )}
-
-        {tab === "alerts" && (
-          <ErrorBoundary>
-            <div style={{ animation: "ar-fade 0.4s ease both" }}>
-              <div className="ar-grid-2" style={{ marginBottom: 20 }}>
-                <WeatherAlerts temperature={28} humidity={75} rainfall={5} windSpeed={12}
-                  forecast={[{ day: "Today", temp: 28, rain: 5 }, { day: "Tomorrow", temp: 32, rain: 0 }, { day: "Day 3", temp: 34, rain: 0 }]} />
-                <GovernmentSchemes landSize={1.5} cropType="Rice" farmerCategory="small" />
-              </div>
-              <ClimateProjections selectedTaluk="Central" />
-              <TalukStressHeatmap onTalukSelect={(t) => console.log("Taluk:", t)} />
-            </div>
-          </ErrorBoundary>
-        )}
-      </div>
-    </div>
-  );
-}
-
-const s = {
-  header: {
-    background: "linear-gradient(135deg,#0f172a 0%,#1e3a8a 60%,#1d4ed8 100%)",
-    borderRadius: "20px 20px 0 0",
-    padding: "24px 28px 0",
-    boxShadow: "0 4px 32px rgba(15,23,42,0.25)",
-  },
-  headerTop: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: 20,
-    gap: 16,
-    flexWrap: "wrap",
-  },
-  headerTitle: {
-    margin: 0,
-    fontSize: "1.5rem",
-    fontWeight: 800,
-    color: "#fff",
-    fontFamily: "'Manrope','Inter',sans-serif",
-    letterSpacing: "-0.5px",
-  },
-  headerSub: {
-    margin: "4px 0 0",
-    fontSize: "0.82rem",
-    color: "rgba(255,255,255,0.65)",
-  },
-  headerStats: {
-    display: "flex",
-    alignItems: "center",
-    gap: 4,
-    background: "rgba(255,255,255,0.08)",
-    borderRadius: 12,
-    padding: "10px 16px",
-  },
-  stat: { textAlign: "center", padding: "0 12px" },
-  statVal: { fontSize: "1.25rem", fontWeight: 800, color: "#fff", fontFamily: "'Inter',sans-serif" },
-  statLbl: { fontSize: "0.68rem", color: "rgba(255,255,255,0.6)", fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.5, marginTop: 2 },
-  statDiv: { width: 1, height: 32, background: "rgba(255,255,255,0.2)" },
-  tabStrip: {
-    display: "flex",
-    gap: 4,
-    overflowX: "auto",
-    paddingBottom: 0,
-    scrollbarWidth: "none",
-  },
-  tabBtn: {
-    padding: "10px 16px",
-    borderRadius: "10px 10px 0 0",
-    border: "none",
-    background: "rgba(255,255,255,0.1)",
-    color: "rgba(255,255,255,0.8)",
-    fontSize: "0.82rem",
-    fontWeight: 600,
-    cursor: "pointer",
-    whiteSpace: "nowrap",
-    fontFamily: "'Inter',sans-serif",
-    letterSpacing: 0.2,
-  },
-  content: {
-    background: "#f8fafc",
-    borderRadius: "0 0 20px 20px",
-    padding: "24px",
-    border: "1px solid #e2e8f0",
-    borderTop: "none",
-    minHeight: 400,
-  },
-  sectionHead: {
-    display: "flex",
-    alignItems: "center",
-    gap: 14,
-    marginBottom: 14,
-    flexWrap: "wrap",
-  },
-  sectionTitle: { fontWeight: 700, color: "#1e293b", fontSize: "1rem" },
-  sectionSub: { color: "#64748b", fontSize: "0.8rem", marginTop: 2 },
-  taskBadge: {
-    marginLeft: "auto",
-    padding: "6px 14px",
-    borderRadius: 99,
-    fontWeight: 700,
-    fontSize: "0.8rem",
-  },
-  tableWrap: {
-    background: "#fff",
-    borderRadius: 14,
-    border: "1px solid #e2e8f0",
-    overflow: "hidden",
-    boxShadow: "0 2px 12px rgba(0,0,0,0.04)",
-  },
-  tableHead: {
-    display: "flex",
-    alignItems: "center",
-    gap: 12,
-    padding: "10px 18px",
-    background: "#f1f5f9",
-    fontSize: "0.72rem",
-    fontWeight: 700,
-    color: "#64748b",
-    textTransform: "uppercase",
-    letterSpacing: 0.8,
-    borderBottom: "1px solid #e2e8f0",
-  },
-  tableRow: {
-    display: "flex",
-    alignItems: "center",
-    gap: 12,
-    padding: "12px 18px",
-    borderBottom: "1px solid #f1f5f9",
-  },
-  horizonCard: {
-    flex: 1,
-    background: "#fff",
-    borderRadius: 14,
-    border: "1px solid #e0e7ff",
-    padding: "18px 20px",
-    boxShadow: "0 2px 12px rgba(99,102,241,0.06)",
-  },
-  whyCard: {
-    borderRadius: 14,
-    border: "1.5px solid",
-    padding: "20px",
-    boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
-  },
+const METHODS = {
+  climatology: ["Climatology, 1991–2020", "#9aa6b2"], raw_gfs: ["GFS, uncorrected", "#c08a1e"], raw_ecmwf: ["ECMWF, uncorrected", "#5b7fa6"],
+  raw_icon: ["ICON, uncorrected", "#8b78b0"], raw_mean: ["Mean of the three, uncorrected", "#7d8a96"], raw_ens: ["Three-model ensemble, uncorrected", "#7fa8cf"],
+  mos: ["Linear MOS", "#b8461b"], lgbm: ["LightGBM quantile", "#15212c"], qrnn: ["Quantile neural network", "#9a4f8c"], transformer: ["Model-token Transformer", "#1f7a74"],
 };
+const TRAINED = ["mos", "lgbm", "qrnn", "transformer"];
+const VAR = { tmax: "Daytime high", tmin: "Night low", precip: "Rainfall" };
+const EVENT = { heavy_rain_64: "Rain 64.5 mm+", rain_35: "Rain 35.5 mm+", heat_35: "Heat 35 °C+", heat_36: "Heat 36 °C+", dry_day: "Dry day" };
+const STAGE = { Germination: "Germination", Vegetative: "Vegetative", Flowering: "Flowering", GrainFilling: "Grain filling", Maturity: "Maturity" };
+
+const f2 = (x) => (x == null || Number.isNaN(x) ? "–" : x.toFixed(2));
+const pct = (x) => (x == null || Number.isNaN(x) ? "–" : `${(x * 100).toFixed(1)}%`);
+const name = (m) => METHODS[m]?.[0] || m;
+const color = (m) => METHODS[m]?.[1] || "#6b7885";
+const pval = (p) => (p == null ? "–" : p < 0.001 ? "< 0.001" : p.toFixed(3));
+
+function Table({ head, rows, right = [] }) {
+  return (
+    <div className="scroll-x">
+      <table className="table">
+        <thead><tr>{head.map((h, i) => <th key={h} className={right.includes(i) ? "r" : undefined}>{h}</th>)}</tr></thead>
+        <tbody>{rows.map((r, i) => <tr key={i} className={r.best ? "is-best" : undefined}>{r.cells.map((c, j) => <td key={j} className={right.includes(j) ? "r" : undefined}>{c}</td>)}</tr>)}</tbody>
+      </table>
+    </div>
+  );
+}
+
+const DIRECT = { raw_ens: "Uncorrected ensemble", qrnn_quantiles: "From QRNN quantiles", mos_quantiles: "From MOS quantiles",
+  logistic: "Logistic regression (direct)", lgbm_clf: "LightGBM classifier (direct)" };
+
+/** Follow-up experiment: direct hazard-probability models and the MOS+QRNN average (research/experiments.py). */
+function Experiments() {
+  const [x, setX] = useState(null);
+  useEffect(() => { getJSON("/api/research/experiments").then(setX).catch(() => setX(false)); }, []);
+  if (!x) return null;
+  const hz = Object.keys(x.hazards);
+  return (
+    <>
+      <Section title="Improving the hazard warnings" note="Chances read off a 5–95% forecast range cannot go below 2.5%, which hurts rare events. Models that predict each hazard's probability directly were tested with the same cross-validation. Brier skill, ROC AUC in brackets; highlighted: used by the app.">
+        <div className="panel">
+          <Table head={["Hazard", "How often", ...Object.values(DIRECT)]} right={[1, 2, 3, 4, 5, 6]}
+            rows={hz.map((h) => { const r = x.hazards[h];
+              return { cells: [EVENT[h] || h, pct(r.base_rate), ...Object.keys(DIRECT).map((m) => {
+                const v = r.methods[m]; const used = (x.deployed_event_models[h] || "qrnn_quantiles") === m;
+                return <span style={used ? { fontWeight: 700, color: "var(--rain)" } : undefined}>{f2(v?.bss_vs_clim)} ({f2(v?.auc)})</span>; })] }; })} />
+          <div className="panel-foot muted">
+            {hz.map((h) => { const m = x.deployed_event_models[h]; if (!m) return null; const s = x.hazard_significance[h][`${m}_vs_qrnn_quantiles`];
+              return <div key={h}>{EVENT[h]}: {DIRECT[m]} lowers the Brier score by {f2(-s.mean_diff * 1000)} ×10⁻³ against QRNN quantiles (95% interval {f2(-s.ci95[1] * 1000)} to {f2(-s.ci95[0] * 1000)}, Diebold–Mariano p {pval(s.dm_p)}).</div>; })}
+          </div>
+        </div>
+      </Section>
+      <Section title="Averaging two methods" note="Quantile average of linear MOS and the QRNN, against each alone (CRPS, skill in brackets).">
+        <div className="panel">
+          <Table head={["Variable", "Linear MOS", "QRNN", "MOS + QRNN average", "Average vs QRNN, p"]} right={[1, 2, 3, 4]}
+            rows={Object.entries(x.combination).map(([v, r]) => ({ cells: [VAR[v], ...["mos", "qrnn", "mos_qrnn_avg"].map((m) => `${f2(r[m].crps)} (${pct(r[m].crpss_vs_clim)})`),
+              `${f2(x.combination_significance_vs_qrnn[v].mean_diff)}, ${pval(x.combination_significance_vs_qrnn[v].dm_p)}`] }))} />
+        </div>
+      </Section>
+    </>
+  );
+}
+
+const Section = ({ title, note, children }) => (
+  <section className="section"><div className="section-head"><h2>{title}</h2>{note && <p>{note}</p>}</div>{children}</section>
+);
+
+export default function AnalysisResearch() {
+  const [res, setRes] = useState(null);
+  const [err, setErr] = useState(null);
+  useEffect(() => {
+    getJSON("/api/research/results").then(setRes).catch((e) => setErr(e.message));
+  }, []);
+
+  const head = (
+    <div className="pagehead"><div>
+      <h1>How accurate is it?</h1>
+      <p>Every number on this page is read from the evaluation results file, regenerated whenever the models are retrained.</p>
+    </div></div>
+  );
+  if (err) return <>{head}<div className="msg msg-error"><AlertTriangle size={16} />Results could not be loaded: {err}.</div></>;
+  if (!res) return <>{head}<div className="msg msg-plain">Loading results…</div></>;
+  if (!res.best_method) return <>{head}<div className="msg msg-warn"><Info size={16} />The full evaluation is still running. This page fills in when it finishes and the models are redeployed.</div></>;
+
+  const d = res.data, best = res.best_method;
+  const methodsIn = (o) => Object.keys(METHODS).filter((m) => o?.[m]);
+
+  return (
+    <>
+      {head}
+      <p className="prose">
+        Every method was tested on {d.rows.toLocaleString()} past forecasts for {d.locations} locations, {d.start} to {d.end}, {d.leads[0]} to {d.leads[d.leads.length - 1]} days ahead,
+        always on months it had not been trained on ({d.cv}). CRPS is the average forecast error, counting the whole forecast range (°C or mm, lower is better).
+        Skill compares it with simply using the 1991–2020 average for that day: 0% is no better than the average and 100% would be perfect.
+      </p>
+
+      <div className="figures">
+        {Object.keys(res.scores).map((v) => {
+          const s = res.scores[v], b = s[best[v]]?.crps, ec = s.raw_ecmwf?.crps, en = s.raw_ens?.crps;
+          const cut = (ref) => (b != null && ref ? `${Math.round((1 - b / ref) * 100)}%` : "–");
+          return (
+            <div className="figure" key={v}>
+              <span className="big">{cut(ec)} less error</span>
+              <span className="lbl"><strong>{VAR[v]}</strong>: CRPS {f2(b)} with {name(best[v])}, against {f2(ec)} for uncorrected ECMWF and {f2(en)} for the uncorrected three-model ensemble ({cut(en)} less). Skill against the 1991–2020 average: {pct(s[best[v]]?.crpss_vs_clim)}.</span>
+            </div>
+          );
+        })}
+      </div>
+
+      {Object.entries(res.scores).map(([v, ms]) => {
+        const shown = ["climatology", "raw_ens", "raw_ecmwf", ...TRAINED].filter((m) => ms[m]);
+        return (
+          <Section key={v} title={VAR[v]} note="Error by lead time (CRPS, lower is better) and overall scores. The highlighted row is the method the app uses.">
+            <div className="grid-2">
+              <div className="panel"><div className="panel-body">
+                <LineChart xLabel="days ahead" yLabel="CRPS" series={shown.map((m) => ({ label: name(m), color: color(m), width: m === best[v] ? 3 : 1.4,
+                  points: Object.entries(ms[m].by_lead || {}).map(([l, x]) => [Number(l), x?.crps]).filter((p) => p[1] != null) }))} />
+                <Legend items={shown.map((m) => ({ label: name(m), color: color(m) }))} />
+              </div></div>
+              <div className="panel">
+                <Table head={["Method", "CRPS", "Skill", "MAE", "Bias", "90% range hit"]} right={[1, 2, 3, 4, 5]}
+                  rows={methodsIn(ms).map((m) => ({ best: m === best[v], cells: [name(m), f2(ms[m].crps), pct(ms[m].crpss_vs_clim), f2(ms[m].mae), f2(ms[m].bias),
+                    m.startsWith("raw_") && m !== "raw_ens" ? "single value" : pct(ms[m].coverage90)] }))} />
+              </div>
+            </div>
+          </Section>
+        );
+      })}
+
+      {res.vs_imd && (
+        <Section title="Checked against IMD rain gauges" note={`Models learned from ERA5 reanalysis. Here the same forecasts are scored against IMD's gauge-based rainfall grid for ${res.vs_imd.period?.[0]} to ${res.vs_imd.period?.[1]}.`}>
+          <div className="panel">
+            <Table head={["Method", "CRPS", "Skill", "MAE", "Bias", "Rain 35.5 mm+ Brier skill", "ROC AUC"]} right={[1, 2, 3, 4, 5, 6]}
+              rows={methodsIn(res.vs_imd.scores.precip).map((m) => { const s = res.vs_imd.scores.precip[m], e = res.vs_imd.events?.rain_35?.methods?.[m];
+                return { best: m === best.precip, cells: [name(m), f2(s.crps), pct(s.crpss_vs_clim), f2(s.mae), f2(s.bias), f2(e?.bss_vs_clim), f2(e?.auc)] }; })} />
+          </div>
+        </Section>
+      )}
+
+      <Section title="Are the hazard warnings reliable?" note="Brier skill against the long-term average (higher is better), ROC AUC in brackets. In the diagrams, a reliable warning sits on the dashed line.">
+        <div className="panel">
+          <Table head={["Hazard", "How often", "Cases", "Uncorrected", ...TRAINED.map(name)]} right={[1, 2, 3, 4, 5, 6, 7]}
+            rows={Object.entries(res.events).map(([e, r]) => ({ cells: [EVENT[e] || e, pct(r.base_rate), r.n_events?.toLocaleString(), ...["raw_ens", ...TRAINED].map((m) => `${f2(r.methods[m]?.bss_vs_clim)} (${f2(r.methods[m]?.auc)})`)] }))} />
+        </div>
+        <div className="grid-3">
+          {["rain_35", "heat_35", "dry_day"].filter((e) => res.events[e]).map((e) => {
+            const v = res.events[e].variable;
+            const ms = ["raw_ens", "mos", best[v]].filter((m, i, a) => a.indexOf(m) === i && res.events[e].methods[m]);
+            return (
+              <div className="panel" key={e}><div className="panel-head"><h3>{EVENT[e]}</h3></div><div className="panel-body">
+                <ReliabilityChart series={ms.map((m) => ({ label: name(m), color: color(m), points: (res.events[e].methods[m].reliability || []).filter((b) => b.n >= 20 && b.o_freq != null).map((b) => [b.p_mean, b.o_freq]) }))} />
+                <Legend items={ms.map((m) => ({ label: name(m), color: color(m) }))} />
+              </div></div>
+            );
+          })}
+        </div>
+      </Section>
+
+      <Experiments />
+
+      <Section title="Warnings for each rice stage" note="Only the days in each stage, scored for the hazard that matters in that stage (Brier skill).">
+        <div className="panel">
+          <Table head={["Stage", "Hazard", "Days", "Cases", "Uncorrected", ...TRAINED.map(name)]} right={[2, 3, 4, 5, 6, 7, 8]}
+            rows={Object.entries(res.stage_events || {}).map(([s, r]) => ({ cells: [STAGE[s] || s, EVENT[r.event], r.n_days?.toLocaleString(), r.n_events, f2(r.methods.raw_ens?.bss_vs_clim), ...TRAINED.map((m) => f2(r.methods[m]?.bss_vs_clim))] }))} />
+          {res.stage_events_skipped && Object.keys(res.stage_events_skipped).length > 0 && (
+            <div className="panel-foot muted">Not scored, fewer than 30 cases in the record: {Object.entries(res.stage_events_skipped).map(([s, r]) => `${STAGE[s] || s}, ${(EVENT[r.event] || r.event).toLowerCase()} (${r.n_events})`).join("; ")}.</div>
+          )}
+        </div>
+      </Section>
+
+      <Section title="Is the difference real?" note="Mean daily CRPS difference between two methods; negative means the first is better. Highlighted rows: the 95% interval stays below zero.">
+        <div className="panel">
+          <Table head={["Comparison", "Variable", "Mean difference", "95% interval", "Diebold–Mariano p", "Days"]} right={[2, 4, 5]}
+            rows={Object.entries(res.significance || {}).flatMap(([cmp, byVar]) => Object.entries(byVar).map(([v, s]) => {
+              const [a, b] = cmp.split("_vs_");
+              return { best: s.ci95?.[1] < 0, cells: [`${a === "best" ? "Method in use" : name(a)} vs ${name(b)}`, VAR[v], f2(s.mean_diff), `${f2(s.ci95?.[0])} to ${f2(s.ci95?.[1])}`, pval(s.dm_p), s.n_days] };
+            }))} />
+        </div>
+      </Section>
+
+      <Section title="Other checks" note="Scores against NASA POWER instead of ERA5, and a strict test that trains on 2025 only and forecasts 2026.">
+        <div className="grid-2">
+          {res.scores_vs_nasa_power && (
+            <div className="panel"><div className="panel-head"><h3>Against NASA POWER (CRPS)</h3></div>
+              <Table head={["Method", ...Object.keys(res.scores_vs_nasa_power).map((v) => VAR[v])]} right={[1, 2, 3]}
+                rows={["climatology", "raw_ens", ...TRAINED].map((m) => ({ best: false, cells: [name(m), ...Object.values(res.scores_vs_nasa_power).map((x) => f2(x[m]?.crps))] }))} /></div>
+          )}
+          {res.chronological_2026 && (
+            <div className="panel"><div className="panel-head"><h3>Trained on 2025, tested on 2026 (skill)</h3></div>
+              <Table head={["Method", ...Object.keys(res.chronological_2026).map((v) => VAR[v])]} right={[1, 2, 3]}
+                rows={["raw_ens", ...TRAINED].map((m) => ({ best: false, cells: [name(m), ...Object.values(res.chronological_2026).map((x) => pct(x[m]?.crpss_vs_clim))] }))} /></div>
+          )}
+        </div>
+      </Section>
+    </>
+  );
+}
