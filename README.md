@@ -7,8 +7,10 @@ React app that serves the forecasts live.
 **Research question.** Does ML post-processing of NWP forecasts improve the skill and decision value of
 crop-stage hazard alerts (heavy rain, heat, dry days) at lead times of 1–6 days?
 
-The design and the reasons the earlier crop-stress-index (CCSI) approach was dropped are in
-[docs/specs/2026-10-29-nwp-crop-alerts-design.md](docs/specs/2026-10-29-nwp-crop-alerts-design.md).
+An earlier crop-stress-index (CCSI) approach was dropped after audit: the index was a linear formula of the
+same weather fed to the models (Tmax, rain, soil moisture, wind), so same-day "classification" reached 98.6%
+by re-learning the formula. With a proper year-blocked split, naïve persistence beat every model at every
+horizon. This study targets **future observed weather**, not an index computed from the inputs.
 
 ## Results
 

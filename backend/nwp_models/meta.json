@@ -30,5 +30,10 @@
     "ecmwf",
     "icon"
   ],
-  "trained_through": "2026-10-22"
+  "trained_through": "2026-10-22",
+  "event_models": {
+    "heavy_rain_64": "lgbm_clf",
+    "rain_35": "logistic",
+    "dry_day": "logistic"
+  }
 }

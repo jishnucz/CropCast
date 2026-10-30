@@ -36,6 +36,15 @@ STAGE_ADVICE = {
 _state = {}
 
 
+# Stub classes so pickle can restore event models saved when experiments.py ran as __main__
+class Logistic:
+    def predict(self, df): return 1 / (1 + np.exp(-(np.column_stack([np.ones(len(df)), (self._features(df) - self.mu) / self.sd]) @ self.w)))
+    def _features(self, df): from research.experiments import event_features; return event_features(df, self.v, self.t).values
+
+class LGBMClassifier:
+    def predict(self, df): from research.experiments import event_features; return self.m.predict_proba(event_features(df, self.v, self.t))[:, 1]
+
+
 _load_lock = threading.Lock()
 
 
@@ -55,7 +64,16 @@ def _load():
         st["calendar"] = pd.read_csv(DATA_DIR / "palakkad_rice_stage_calendar.csv")
         # direct hazard-probability models chosen by research/experiments.py (only for hazards where they score better)
         ev_file = MODELS_DIR / "events.pickle"
-        st["events"] = pickle.loads(ev_file.read_bytes()) if meta.get("event_models") and ev_file.exists() else {}
+        if meta.get("event_models") and ev_file.exists():
+            import io
+            class _Unpickler(pickle.Unpickler):  # remap __main__ classes to ours
+                def find_class(self, module, name):
+                    if module == "__main__" and name in ("Logistic", "LGBMClassifier"):
+                        return globals()[name]
+                    return super().find_class(module, name)
+            st["events"] = _Unpickler(io.BytesIO(ev_file.read_bytes())).load()
+        else:
+            st["events"] = {}
         _state.update(st)
     return _state
 
