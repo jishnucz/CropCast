@@ -1,8 +1,8 @@
 # Palakkad Crop-Stage Weather Alerts
 
 Machine-learning post-processing of operational weather forecasts (GFS, ECMWF IFS, ICON) to produce calibrated,
-rice-stage-specific weather-hazard probabilities for 12 locations in Palakkad district, Kerala, plus a FastAPI +
-React app that serves the forecasts live.
+crop- and rice-stage-specific weather-hazard probabilities for 12 locations in Palakkad district, Kerala (plus Thrissur
+and Coimbatore, each at an IMD synoptic station, for verification), and a FastAPI + React app that serves the forecasts live.
 
 **Research question.** Does ML post-processing of NWP forecasts improve the skill and decision value of
 crop-stage hazard alerts (heavy rain, heat, dry days) at lead times of 1–6 days?
@@ -14,30 +14,42 @@ horizon. This study targets **future observed weather**, not an index computed f
 
 ## Results
 
-All numbers come from [research/results/metrics.json](research/results/metrics.json), produced by
-`python -m research.evaluate`. See the "Analysis & Research" tab in the app for the full tables.
+All numbers come from the result files: [served.json](research/results/served.json) (the forecast the app serves),
+[paper_tables.md](research/results/paper_tables.md), [metrics.json](research/results/metrics.json) and
+[rain_truth.json](research/results/rain_truth.json). The manuscript is [docs/paper/CropCast_manuscript.md](docs/paper/CropCast_manuscript.md).
 
-47,148 forecast–observation pairs, 12 locations, 1 January 2025 to 22 October 2026, lead days 1–6, cross-validated in
-two-month blocks with a 7-day buffer. CRPS skill (CRPSS) against the 1991–2020 ERA5 daily climatology; higher is better.
+81,214 forecast–observation pairs, 14 locations, 968 days (1 March 2024 to 28 October 2026), leads 1–6, blocked
+cross-validation (two-month blocks, 7-day buffer), a clean 2026 hold-out and a rolling-origin test. Truth: three IMD
+synoptic stations (Palakkad, Thrissur, Coimbatore). Baseline: each station's own climatology from NOAA ISD years before 2024.
 
-| Method | Tmax | Tmin | Rain | Rain vs IMD gauges (2025) |
-|---|---|---|---|---|
-| Raw three-model ensemble | −1.0% | −66.8% | 12.6% | 9.6% |
-| Linear MOS | 23.4% | 13.4% | 11.6% | 9.0% |
-| LightGBM quantile | 20.2% | 12.0% | 16.7% | 11.3% |
-| Model-token Transformer | 19.5% | 17.7% | 16.4% | 9.9% |
-| **Quantile neural network (deployed)** | **23.5%** | **20.8%** | **17.6%** | **15.3%** |
+- **Simple statistics win.** At the stations EMOS matches or beats LightGBM, a quantile neural network and a
+  Transformer (CRPS Tmax 1.193 vs 1.197–1.243 °C; rain on the gauges' 08:30 window 4.072 vs 4.114–4.299 mm, out of fold;
+  in the 2026 hold-out QRNN and the Transformer are marginally ahead for rain, not significantly); the neural models are
+  significantly worse for Tmin (Holm p ≤ 0.003). **The app serves EMOS** for all three variables, with a two-model
+  fallback when an NWP model is missing.
+- **Rain truth matters.** Trained on IMD gauge-gridded rain instead of ERA5, rain CRPS at the stations drops by
+  0.12–0.23 mm (p ≤ 0.002). Rain is served on the IMD 08:30–08:30 IST rain day.
+- **Point calibration.** A station PIT map (leave-one-station-out) cuts Tmax CRPS from 1.150 to 0.903 °C and raises
+  80% interval coverage from 0.51 to 0.76 (2026 hold-out: 0.854 °C, 0.76); Tmin 0.595 → 0.556. Rain is already reliable
+  (dry-day reliability error 0.0009) and the map made it worse, so rain is served uncalibrated.
+- **Against station climatology:** CRPSS Tmax +0.08, Tmin +0.18, rain +0.10 (hold-out +0.10 / +0.21 / +0.07). Rain-event
+  Brier skill +0.10 to +0.14. **Heat days (≥ 35 °C) are reliable but not better than climatology at Palakkad and
+  Thrissur** (BSS −0.22, −0.36; Coimbatore +0.23).
+- **Against the official IMD district forecast** (211 KAU bulletins, Palakkad and Thrissur): MAE Tmax 1.40 vs 2.40 °C,
+  Tmin 0.80 vs 1.78 °C, rain 6.39 vs 7.40 mm (rain Holm p = 0.003). Heavy rain ≥ 64.5 mm: official detected none of 45
+  events, CropCast 13% at P ≥ 0.5 (false-alarm ratio 0.14).
+- **Decision value (simulation):** higher relative economic value than the official forecast and the raw models for
+  spraying, sun-drying and top-dressing at every cost/loss ratio 0.1–0.6.
+- **Limits:** a 2.7-year record, three stations, extreme rain amounts underestimated (on ≥ 64.5 mm days the median
+  forecast averages 25.8 mm), no farmer study yet.
 
-- The QRNN has the lowest CRPS for all three variables. Diebold–Mariano tests show it is significantly better than
-  LightGBM and the Transformer for temperature, and than MOS for Tmin and rain. It is level with MOS for Tmax (p = 0.96).
-- Hazard warnings are mixed. Post-processing improves heat warnings (Brier skill for heat ≥ 36 °C: raw −0.04, MOS
-  0.27, QRNN 0.21) and dry-day warnings, and raises the ROC AUC for rain ≥ 35.5 mm from 0.72 to 0.83. The raw
-  ensemble still has the better Brier skill for rare heavy rain (0.19 vs 0.08), because the quantile models cannot
-  express probabilities below 5%.
-- Against NASA POWER instead of ERA5, the temperature gains disappear. Part of what is learned is ERA5-specific bias.
-- Trained on 2025 and tested on 2026, MOS is best for temperature (27.8%, 20.3%) and LightGBM for rain (14.1%).
-- Stage-specific scoring is only possible for germination (rain) and grain filling (dry days). The record has no
-  heat events in the vegetative or flowering windows, and too few heavy-rain days at maturity.
+## Paper
+
+- [docs/paper/CropCast_manuscript.pdf](docs/paper/CropCast_manuscript.pdf): the manuscript (Elsevier `elsarticle` format)
+- [docs/paper/CropCast_overleaf.zip](docs/paper/CropCast_overleaf.zip): LaTeX source for Overleaf (New Project > Upload Project);
+  the same files are in [docs/paper/overleaf/](docs/paper/overleaf/)
+- [docs/paper/CropCast_manuscript.docx](docs/paper/CropCast_manuscript.docx) and `.md`: the Word version and its source
+- [docs/paper/likely_questions_and_answers.md](docs/paper/likely_questions_and_answers.md): answers for examiners and reviewers
 
 ## Repository layout
 
@@ -50,20 +62,48 @@ two-month blocks with a 7-day buffer. CRPS skill (CRPSS) against the 1991–2020
 | `backend/` | FastAPI app; `nwp_advisory.py` serves live forecasts; `nwp_models/` holds the trained models |
 | `frontend/` | React (Vite) dashboard |
 | `data/` | Palakkad locations, rice stage calendar, crop thresholds |
-| `docs/specs/` | Study design |
+| `research/datasets/paper_v1/`, `research/results/frozen/` | Frozen copies, with SHA-256 manifests, of the data and results behind the paper (`python -m research.freeze`) |
+| `docs/audit/` | Audit and design for continuous verification (start with `00_REVIEW_SUMMARY.md`) |
 
 ## Reproduce the study
 
 ```bash
 python -m pip install -r requirements.txt
-python -m research.fetch      # ~10 min; Open-Meteo + NASA POWER, no API keys
+python -m research.fetch      # first run ~15 min, then incremental (only new days); no API keys
 python -m research.dataset    # builds research/data/pairs.csv.gz and climatology.csv.gz
-python -m research.evaluate   # cross-validation, significance tests, trains backend/nwp_models/
+python -m research.evaluate   # cross-validation, significance tests, trains backend/nwp_models/ (~3-4 h)
+python -m research.experiments  # hazard models: quantile-derived vs direct, deploys the best per hazard
+python -m research.rain_truth # ERA5-trained vs IMD-gauge-trained rain models, scored against the station
+python -m research.served     # the served forecast: EMOS + station calibration, verified at the stations, deployed
+python -m research.paper_tables   # research/results/paper_tables.md (all paper tables)
+python -m research.paper_figures  # research/figures/paper_fig*.png
+python scripts/build_manuscript_docx.py  # docs/paper/CropCast_manuscript.docx
 python -m research.figures    # research/figures/*.png
 python -m research.metrics    # self-check of the scoring functions
 ```
 
 `research/data/pairs.csv.gz` is committed, so `evaluate` and `figures` run without downloading anything.
+
+### Automatic daily update
+
+`python -m research.update` runs every day:
+- it logs the day's forecast for every location, archiving the raw model responses it used;
+- it sends the morning alerts;
+- it fetches the new days, rebuilds the pairs and verifies the logged live forecasts.
+
+It never changes the model farmers see on its own. When a refit (7+ data days) or a full re-evaluation (`metrics.json` 30+ days old) is due, it says so in the log, and you run `--refit` or `--full` yourself. Until the promotion gate in `docs/audit/O_continuous_learning.md` exists, that is a deliberate decision. A lock file prevents overlapping runs, and the log is `research/results/update_log.txt`. The backend picks up new models without a restart.
+
+`python -m research.archive_raw` keeps an append-only archive of every 00 and 12 UTC GFS, ECMWF and ICON run as issued, at every location (`archive/raw/`, gitignored; back it up separately). Each run also recovers any run of the last 3 days it missed.
+
+On Windows, register both jobs:
+- `powershell -ExecutionPolicy Bypass -File scripts\schedule_daily_update.ps1` registers the daily 07:00 update;
+- `scripts\schedule_archive.ps1` registers the archive at 14:30 and 02:30, when each run is complete on Open-Meteo.
+
+Missed runs start when the PC is next on. On Linux:
+- `0 7 * * * cd /path/to/repo && .venv/bin/python -m research.update`
+- `30 2,14 * * * cd /path/to/repo && .venv/bin/python -m research.archive_raw`
+
+A personal PC is not a reliable archive host (`docs/audit/L_daily_ingestion_architecture.md` §8).
 
 ## Run the app (CropCast)
 
@@ -80,27 +120,44 @@ What the app does, all from live data:
 
 | Page | What it shows | Data |
 |---|---|---|
-| This week | Current conditions, six-day strip (rain, temperature, stage risk), advice, hazard chances, forecast ranges; CSV download and WhatsApp share | `/api/forecast/*`, `/api/weather/current/*` |
+| Home | **What to do**: up to five ranked actions for the field (alerts; the jobs that fit the crop and stage with their best day and the chance that rain spoils them, from the verified cost-loss rule in `backend/decisions.py`; water; pest scouting), the jobs grid, the decisions' track record, Listen, WhatsApp, "Was this useful?" and opt-in morning alerts (Web Push, `backend/push.py`). Then next 24 hours, raining-here reports, measured rain, the week, my field, what to watch for, IMD radar, quick tools (including the free Kisan Call Centre), crop-loss record | `/api/forecast/*`, `/api/weather/*`, `/api/farmer/*`, `/api/research/track-record` |
+| This week | What to do, current conditions, six-day strip, field-work days (spraying, fertiliser, harvest and drying), every hazard's chance by day, forecast ranges against the usual for the date; CSV and WhatsApp | `/api/forecast/*`, `/api/weather/current/*` |
 | District map | Highest chance of a chosen hazard at every location | `/api/forecast/district` |
-| Ask the advisor | Typed or spoken questions and leaf photos, answered with cited live data | `/api/ai-agent/query`, `/classify-crop` |
+| Ask the advisor | Typed or spoken questions in English, Malayalam, Tamil or Hindi. A language model (Gemini, else Claude; keys in `.env`) answers through tools that return only the verified forecast, measured rain, water need and sourced practice cards; answers naming pesticide products or unsourced doses are rejected. Without a key, over the free-tier quota (Gemini free tier: 20 requests a day) or on a rejected answer, the rule-based advisor answers (English and Malayalam; Tamil and Hindi get a note) | `/api/ai-agent/query` (`backend/advisor_llm.py`, `ai_agent.py`, `advisor_guard.py`, `advisor_forecast.py`) |
 | Leaf check | Rice leaf blast / brown spot / healthy, with the classifier's probabilities; photo, camera or video | `/classify-crop`, `/api/analyze-video` |
-| Farm planner | Stage calendar, six-day crop water balance (FAO-56), pest scouting guide, input and cost planner, schemes | `/api/calendar`, `/api/water` |
-| Accuracy | Every verification table and chart | `/api/research/results` |
+| Farm planner | This week's jobs and good days; **my field** (marked on a satellite map: area from the boundary, soil texture, pH and stones from SoilGrids, slope and low ground, rivers, canals and ponds nearby from OpenStreetMap); crop stages (Kerala and Tamil Nadu season names); water need with seepage from the field's soil; fertiliser in bags from the KAU (Kerala) or TNAU (Coimbatore) dose for the variety's duration; pests; crop guide; diary; schemes | `/api/calendar`, `/api/water`, `/api/farmer/site`, `/api/farmer/fertiliser`, `/api/farmer/guide` |
+| Accuracy | Every verification table and chart; the live record once it has 30 days | `/api/research/results`, `/served`, `/paper-tables`, `/rain-truth`, `/live`, `/experiments` |
 | Help and offline | Saved forecast, how to read the forecast, helpline | local storage |
 
-The interface is available in English, Malayalam, Tamil and Hindi. The last forecast is saved on the device and shown
+The forecast opens without an account (sign-in is optional). The interface is complete in English, Malayalam, Tamil and Hindi (Malayalam, Tamil and Hindi are machine-assisted and await native review: `python scripts/export_texts_for_review.py`); crop-guide cards are in English. The last forecast is saved on the device and shown
 with its date when there is no connection.
 
 Main endpoints:
 
-- `GET /api/forecast/{location}?season=Mundakan&sowing_date=2026-10-01` and `GET /api/forecast/point?lat=&lon=`: days 1–6, quantiles, hazard probabilities, rice stage, advice
-- `GET /api/water?location=&season=&sowing_date=`: crop water use (Kc × ET₀) against forecast rain
+- `GET /api/forecast/{location}?season=Mundakan&sowing_date=2026-10-01&crop=rice&variety_days=120` and `GET /api/forecast/point?lat=&lon=`: days 1–6, quantiles, hazard probabilities, usual values for the date, field-work calls, rice stage, crop advice and dry-spell alerts. Crops: rice, coconut, banana, tapioca, vegetables (advice rules in `data/crop_weather_advice.csv`)
+- `GET /api/water?location=&season=&sowing_date=&crop=`: crop water use (Kc × ET₀; FAO-56 Kc for each crop) against forecast rain
+- `POST /api/farmer/report-crop`, `GET /api/farmer/crop-reports` (no names or notes), `GET /api/farmer/weather-summary`
+- `POST /api/farmer/loss-report` (crop-loss record with model-estimated weather for the 4 days before; stored in `research/data/loss_reports.jsonl`)
+- Forecast responses include `disease_risk` (rules in `backend/nwp_advisory.py: DISEASE_RULES`; humid = afternoon RH >= 70%) and Malayalam advice (`advice_ml`, `alerts[].text_ml`)
+- `GET /api/weather/hourly?location=` (next 24 h, uncorrected model), `GET /api/farmer/practices?crop=&stage=` (pests and diseases; `data/rice_practices.csv`, `data/crop_practices.csv`), `GET /api/research/rain-truth`
 - `GET /api/calendar?season=`: rice stage calendar
 - `GET /api/locations`, `GET /api/forecast/district`, `GET /api/research/results`, `GET /api/health`
+- `GET /api/locations?detail=true` (with coordinates), `GET /api/farmer/site?lat=&lon=` (soil, terrain, water and rock near a field), `GET /api/farmer/fertiliser`, `GET /api/research/served`, `GET /api/research/track-record`, `POST /api/farmer/feedback`, `GET /api/farmer/push/key`, `POST /api/farmer/push/subscribe|unsubscribe`
 - `POST /classify-crop`, `POST /api/analyze-video`, `POST /api/ai-agent/query`
 
-Every forecast request for a named location is logged to `backend/live_log.jsonl`; `python -m research.monitor`
-scores those forecasts against ERA5 once it is available (about 5 days later).
+The daily update logs one forecast per location to `backend/live_log.jsonl`. Each line holds:
+- the 19 quantiles and hazard chances;
+- the raw model values per day;
+- the method names, `trained_through` and `refitted_at`;
+- the rain window and the log time.
+
+App requests are logged too, with source `app`. The district-map warm-up and the tests are not logged.
+
+`python -m research.monitor` scores the **scheduled** forecasts only:
+- against ERA5, about 5 days later;
+- against the IMD stations (Ogimet SYNOP), 1–2 days later.
+
+Rain is scored on the 08:30–08:30 window on both sides. The prospective record started on 2026-11-03 (Palakkad), and on 2026-11-04 for Thrissur and Coimbatore.
 
 Optional environment variables: `JWT_SECRET`, `MONGO_URI`, `PRICE_API_KEY` (data.gov.in), `CORS_ORIGINS`, and
 `VITE_API_URL` for the frontend.
@@ -108,20 +165,36 @@ Optional environment variables: `JWT_SECRET`, `MONGO_URI`, `PRICE_API_KEY` (data
 ## Data sources
 
 - Archived lead-time forecasts: Open-Meteo Previous Runs API (`gfs_seamless`, `ecmwf_ifs025`, `icon_seamless`)
-- Reference: ERA5 via the Open-Meteo archive API; IMD 0.25° gauge-based gridded rainfall (2025) and NASA POWER as independent checks
+- Reference: ERA5 via the Open-Meteo archive API; IMD 0.25° gauge-based gridded rainfall (imdpune.gov.in, 2024
+  onward, published a year after it ends) and NASA POWER as independent checks
+- Station observations: IMD synoptic stations Palakkad (43335), Thrissur (43357) and Coimbatore (43321). FM-12 SYNOP
+  from NOAA ISD (`noaa-global-hourly-pds`, to 2025-08-24, where NOAA's India feed stops) and raw SYNOP from Ogimet (WMO
+  GTS, 2025 to the present). The two decodings agree on 98-100% of overlapping days (`research/results/station_sources.json`).
+- Rain windows: gauges, IMD gridded rain and IMD forecasts are 24 h totals to 08:30 IST. The deployed rain model uses
+  NWP rain summed over the same window (`research.fetch.fetch_rain0830`, `config.RAIN_WINDOW`).
+- Official forecasts: IMD district forecasts printed in KAU agromet advisory bulletins (`research.fetch_bulletins`). Meteostat was checked and not used: its Palakkad rain is model output
+  (`metno_forecast`) and about a third of its temperatures are too, not gauge readings.
 - Live: Open-Meteo forecast API (forecasts, current conditions, FAO-56 reference evapotranspiration)
 - Leaf disease classifier: `wambugu71/crop_leaf_diseases_vit` (rice: leaf blast, brown spot, healthy); captions: BLIP
 - Rice stages and thresholds: `data/palakkad_rice_stage_calendar.csv`, `data/palakkad_crop_stress_thresholds.csv`
 
 ## Limitations
 
-- About 22 months of multi-model lead-time forecasts; rare events have wide confidence intervals.
-- ERA5 is a reanalysis, not station observations. IMD station data would strengthen the verification.
+- About 32 months (March 2024 onward) of multi-model lead-time forecasts; rare events have wide confidence intervals.
+- ERA5 is a reanalysis, not station observations. At the Palakkad gauge ERA5 temperature is close (Tmax r=0.93, bias
+  -0.06 °C) but ERA5 daily rain is not (r=0.38, 3.4 mm/day too dry, vs r=0.79 for IMD gridded rain), so rain skill
+  measured against ERA5 is skill at predicting ERA5. `research.rain_truth` tests training on IMD gauge data instead.
+- Three IMD stations (one inside the district); IMD gridded rain very likely includes these gauges, so gauge checks of
+  IMD-trained rain are not fully independent.
 - Hazards are weather-based; no yield or field damage records are used.
 - Alathur and Sreekrishnapuram share the same ERA5 and GFS grid cells, so Sreekrishnapuram is excluded; some other
   locations share a single model's grid cell.
 - The leaf classifier covers only three rice classes; sheath blight, bacterial blight and other problems are not detected.
-- The water balance counts 80% of forecast rain as effective and leaves percolation to the user's soil choice.
+- The water balance counts 80% of expected rain as effective; seepage for flooded rice comes from the field's SoilGrids
+  texture (lower end of Bouman et al. 2007 ranges), an estimate that a field measurement should replace.
+- Heat-day chances are reliable but not better than the station climatology at Palakkad and Thrissur.
+- The AI advisor on the free Gemini tier answers about 20 questions a day (one model call per question); a paid key is needed for real use.
+- Malayalam, Tamil and Hindi texts and the advice cards still need review by KAU / TNAU experts and native speakers.
 
 ## Future extensions
 

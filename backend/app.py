@@ -1,4 +1,5 @@
 """CropCast API: post-processed hazard forecasts, crop planner data, leaf check and advisory agent."""
+import datetime as dt
 import json
 import os
 import sys
@@ -9,11 +10,12 @@ from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 import auth
 import crop_classifier
 import nwp_advisory
+from farmer_tools import router as farmer_router
 
 # Windows consoles default to cp1252; modules log emoji, which would otherwise raise UnicodeEncodeError
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -42,6 +44,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Include farmer tools router
+app.include_router(farmer_router)
+
 
 @app.get("/")
 def home():
@@ -53,8 +58,12 @@ def home():
 # ── Crop-weather hazard forecast (research pipeline: research/) ──────────────
 
 @app.get("/api/locations")
-def forecast_locations():
-    return nwp_advisory.locations()
+def forecast_locations(detail: bool = False):
+    """Forecast locations; with detail=true also their coordinates (used to centre the field map)."""
+    if not detail:
+        return nwp_advisory.locations()
+    locs = nwp_advisory._load()["locs"]
+    return [{"name": n, "latitude": float(locs.loc[n].latitude), "longitude": float(locs.loc[n].longitude)} for n in nwp_advisory.locations()]
 
 
 @app.get("/api/forecast/district")
@@ -64,11 +73,13 @@ def forecast_district(season: str | None = None):
 
 
 @app.get("/api/forecast/point")
-def forecast_point(lat: float, lon: float, season: str | None = None, sowing_date: str | None = None):
+def forecast_point(lat: float, lon: float, season: str | None = None, sowing_date: dt.date | None = None,
+                   crop: str = "rice", variety_days: int | None = None, stage: str | None = None):
     """Any point in Palakkad district: its own NWP forecasts, post-processed; reports the nearest verified location."""
     try:
-        return nwp_advisory.forecast(None, season, sowing_date, lat=lat, lon=lon)
-    except KeyError as e:
+        return nwp_advisory.forecast(None, season, sowing_date, lat=lat, lon=lon, crop=crop, variety_days=variety_days,
+                                     stage=stage)
+    except (KeyError, ValueError) as e:
         raise HTTPException(400, str(e))
     except requests.RequestException as e:
         raise HTTPException(502, f"Forecast provider unavailable: {e}")
@@ -76,29 +87,34 @@ def forecast_point(lat: float, lon: float, season: str | None = None, sowing_dat
 
 @app.get("/api/calendar")
 def rice_calendar(season: str = "Virippu"):
-    """Rice stage calendar (days from sowing) for Virippu or Mundakan."""
+    """Rice stage calendar (days from sowing) for Virippu, Mundakan or Puncha."""
     if season not in nwp_advisory.SOW_DOY:
         raise HTTPException(400, f"season must be one of {list(nwp_advisory.SOW_DOY)}")
     return {"season": season, "default_sowing_doy": nwp_advisory.SOW_DOY[season], "stages": nwp_advisory.calendar(season)}
 
 
 @app.get("/api/water")
-def water(location: str | None = None, season: str | None = None, sowing_date: str | None = None,
-          lat: float | None = None, lon: float | None = None):
-    """Crop water use (FAO-56 Kc x ET0) against forecast rain for days 1-6."""
+def water(location: str | None = None, season: str | None = None, sowing_date: dt.date | None = None,
+          lat: float | None = None, lon: float | None = None, crop: str = "rice", variety_days: int | None = None,
+          stage: str | None = None, perc_mm: float | None = None):
+    """Crop water use (FAO-56 Kc x ET0, plus seepage for flooded rice) against forecast rain for days 1-6."""
     try:
-        return nwp_advisory.water_balance(location, season, sowing_date, lat, lon)
-    except KeyError as e:
+        return nwp_advisory.water_balance(location, season, sowing_date, lat, lon, crop, variety_days, stage, perc_mm)
+    except (KeyError, ValueError) as e:
         raise HTTPException(400, str(e))
     except requests.RequestException as e:
         raise HTTPException(502, f"Forecast provider unavailable: {e}")
 
 
 @app.get("/api/forecast/{location}")
-def forecast(location: str, season: str | None = None, sowing_date: str | None = None):
-    """Days 1-6: post-processed quantiles, hazard probabilities and rice-stage advice."""
+def forecast(location: str, season: str | None = None, sowing_date: dt.date | None = None, crop: str = "rice",
+             variety_days: int | None = None, stage: str | None = None):
+    """Days 1-6: post-processed quantiles, hazard probabilities, field-work windows and crop advice. `stage` is the
+    rice stage the farmer sees in the field; it overrides the calendar for these six days."""
     try:
-        return nwp_advisory.forecast(location, season, sowing_date)
+        return nwp_advisory.forecast(location, season, sowing_date, crop=crop, variety_days=variety_days, stage=stage)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
     except KeyError as e:
         raise HTTPException(404, str(e))
     except requests.RequestException as e:
@@ -110,7 +126,58 @@ def research_results():
     """Cross-validated verification metrics written by `python -m research.evaluate`."""
     if not RESULTS_FILE.exists():
         raise HTTPException(404, "Run `python -m research.evaluate` to produce results")
-    return json.loads(RESULTS_FILE.read_text(encoding="utf-8"), parse_constant=lambda _: None)  # NaN -> null; strict JSON cannot carry NaN
+    res = json.loads(RESULTS_FILE.read_text(encoding="utf-8"), parse_constant=lambda _: None)  # NaN -> null
+    # what the app actually serves (the rain method is chosen against IMD gauge rain, so it can differ from best_method)
+    meta = json.loads((nwp_advisory.MODELS_DIR / "meta.json").read_text(encoding="utf-8"))
+    res["in_use"] = meta.get("deployed", {})
+    res["rain_target"] = meta.get("rain_target", "ERA5")
+    return res
+
+
+@app.get("/api/research/rain-truth")
+def research_rain_truth():
+    """ERA5-trained vs IMD-gauge-trained rain models, scored against the station, IMD and ERA5 (research.rain_truth)."""
+    f = RESULTS_FILE.parent / "rain_truth.json"
+    if not f.exists():
+        raise HTTPException(404, "Run `python -m research.rain_truth` to produce these results")
+    return json.loads(f.read_text(encoding="utf-8"), parse_constant=lambda _: None)
+
+
+@app.get("/api/research/paper-tables")
+def research_paper_tables():
+    """Official IMD forecast vs ours, point recalibration, decision value (research.paper_tables)."""
+    f = RESULTS_FILE.parent / "paper_tables.json"
+    if not f.exists():
+        raise HTTPException(404, "Run `python -m research.paper_tables` to produce these results")
+    return json.loads(f.read_text(encoding="utf-8"), parse_constant=lambda _: None)
+
+
+@app.get("/api/research/served")
+def research_served():
+    """Out-of-sample verification of the forecast the app serves (research/served.py), with which variables are
+    calibrated at the stations."""
+    f = RESULTS_FILE.parent / "served.json"
+    if not f.exists():
+        raise HTTPException(404, "Run python -m research.served first")
+    return {**json.loads(f.read_text(encoding="utf-8")), "calibration": nwp_advisory._load()["meta"].get("calibration", {})}
+
+
+@app.get("/api/research/track-record")
+def research_track_record():
+    """How the field-work decisions verified at the IMD stations (cost-loss rule, research/served.py)."""
+    f = RESULTS_FILE.parent / "served.json"
+    if not f.exists():
+        raise HTTPException(404, "Run python -m research.served first")
+    return json.loads(f.read_text(encoding="utf-8"))["variables"]["precip"].get("decisions") or {}
+
+
+@app.get("/api/research/live")
+def research_live():
+    """Prospective verification of forecasts logged when issued (research.monitor)."""
+    f = RESULTS_FILE.parent / "live_verification.json"
+    if not f.exists():
+        raise HTTPException(404, "No live forecasts verified yet")
+    return json.loads(f.read_text(encoding="utf-8"), parse_constant=lambda _: None)
 
 
 @app.get("/api/research/experiments")
@@ -129,22 +196,28 @@ def health_check():
             "disease_model_ready": crop_classifier.disease_model is not None}
 
 
+MAX_IMAGE_BYTES, MAX_VIDEO_BYTES = 8 * 1024 * 1024, 30 * 1024 * 1024
+
+
+async def _read_limited(file: UploadFile, limit: int) -> bytes:
+    """Read an upload, refusing anything larger than `limit` without holding more than limit+1 bytes in memory."""
+    data = await file.read(limit + 1)
+    if len(data) > limit:
+        raise HTTPException(413, f"File too large (limit {limit // (1024 * 1024)} MB). Take a smaller photo or a shorter video.")
+    return data
+
+
 @app.post("/classify-crop")
 async def classify_crop(file: UploadFile = File(...)):
     """Classify crop from uploaded image"""
+    file_content = await _read_limited(file, MAX_IMAGE_BYTES)
     try:
-        file_content = await file.read()
-        result = crop_classifier.classify_crop_from_image(file_content)
-        return result
-    except Exception as e:
+        return crop_classifier.classify_crop_from_image(file_content)
+    except Exception:
         import traceback
         print(traceback.format_exc())
-        return {
-            "success": False,
-            "error": str(e),
-            "crop": None,
-            "confidence": 0
-        }
+        return {"success": False, "error": "The photo could not be checked. Please try another photo.", "crop": None,
+                "confidence": 0}
 
 
 @app.post("/api/analyze-video")
@@ -153,14 +226,13 @@ async def analyze_video(file: UploadFile = File(...)):
     🎬 Analyze video for crop health detection
     Extracts frames and performs multi-frame analysis
     """
+    content = await _read_limited(file, MAX_VIDEO_BYTES)
     try:
         import tempfile
         import cv2
         import os
-        
-        # Save video temporarily
+
         with tempfile.NamedTemporaryFile(delete=False, suffix='.mp4') as tmp:
-            content = await file.read()
             tmp.write(content)
             tmp_path = tmp.name
         
@@ -186,18 +258,9 @@ async def analyze_video(file: UploadFile = File(...)):
                 # Analyze frame
                 result = crop_classifier.classify_crop_from_image(frame_bytes)
                 if result.get("success"):
-                    health = result.get("health") or {}
-                    frames_analyzed.append({
-                        "frame": frame_count,
-                        "crop": result.get("crop"),
-                        "health": health.get("status"),
-                        "health_score": health.get("score", 0),
-                        "confidence": result.get("confidence"),
-                        "issues": health.get("issues", []),
-                        "caption": result.get("caption"),
-                        "disease": result.get("disease"),
-                    })
-            
+                    frames_analyzed.append({"frame": frame_count, "caption": result.get("caption"),
+                                            "disease": result.get("disease")})
+
             frame_count += 1
             if len(frames_analyzed) >= 5:  # Max 5 frames
                 break
@@ -205,46 +268,30 @@ async def analyze_video(file: UploadFile = File(...)):
         cap.release()
         os.unlink(tmp_path)
         
-        # Aggregate results
+        # Aggregate: a verdict counts only when at least two frames give the same confident answer
         if frames_analyzed:
-            avg_health = sum(f["health_score"] for f in frames_analyzed) / len(frames_analyzed)
-            all_issues = []
-            for f in frames_analyzed:
-                all_issues.extend(f["issues"])
-            unique_issues = list(set(all_issues))
-            
-            # Determine consensus crop and health
-            crops = [f["crop"] for f in frames_analyzed if f["crop"]]
-            health_statuses = [f["health"] for f in frames_analyzed if f["health"]]
-            
-            consensus_crop = max(set(crops), key=crops.count) if crops else "Unknown"
-            consensus_health = max(set(health_statuses), key=health_statuses.count) if health_statuses else "Unknown"
-
-            # disease consensus: the most frequent top label across frames; report the clearest frame for that label
-            diseases = [f["disease"] for f in frames_analyzed if f["disease"] and not f["disease"].get("verdict")]
-            disease = None
-            if diseases:
-                key = lambda d: (d["crop"], d["disease"])
-                labels = [key(d) for d in diseases]
-                top = max(set(labels), key=labels.count)
-                disease = max((d for d in diseases if key(d) == top), key=lambda d: d["confidence"])
-                disease = {**disease, "frames_agreeing": labels.count(top), "frames_with_leaf": len(diseases)}
-            elif any(f["disease"] for f in frames_analyzed):
-                disease = next(f["disease"] for f in frames_analyzed if f["disease"])
-
+            good = [f["disease"] for f in frames_analyzed if f["disease"] and f["disease"]["status"] in ("healthy", "disease")]
+            labels = [(d["status"], d["disease"]) for d in good]
+            top = max(set(labels), key=labels.count) if labels else None
+            if top and labels.count(top) >= 2:
+                disease = max((d for d in good if (d["status"], d["disease"]) == top), key=lambda d: d["confidence"])
+                disease = {**disease, "frames_agreeing": labels.count(top), "frames_with_leaf": len(good)}
+            else:
+                first = next((f["disease"] for f in frames_analyzed if f["disease"]), None) or {}
+                disease = {**first, "status": first.get("status") if not good else "uncertain",
+                           "verdict": first.get("verdict") if not good else
+                           "The frames do not agree. Hold the camera still on one leaf, in daylight, and try again.",
+                           "frames_agreeing": 0, "frames_with_leaf": len(good)}
+            ok = disease.get("status") in ("healthy", "disease")
             return {
                 "success": True,
-                "crop": consensus_crop,
-                "health": {"status": consensus_health, "score": int(avg_health), "issues": unique_issues[:5]},
+                "crop": "Rice" if ok else "Unknown",
+                "health": {"status": disease.get("status"), "issues": [disease["disease"]] if disease.get("status") == "disease" else []},
                 "disease": disease,
                 "caption": next((f["caption"] for f in frames_analyzed if f["caption"]), None),
-                "confidence": (lambda c: sum(c) / len(c) if c else None)([f["confidence"] for f in frames_analyzed if f["confidence"] is not None]),
+                "confidence": disease.get("confidence") if ok else None,
                 "frames_analyzed": len(frames_analyzed),
                 "total_frames": total_frames,
-                "health_details": {
-                    "score": int(avg_health),
-                    "issues": unique_issues[:5]
-                },
                 "frame_results": frames_analyzed,
                 "analysis_type": "video"
             }
@@ -256,24 +303,38 @@ async def analyze_video(file: UploadFile = File(...)):
                 "confidence": 0
             }
             
-    except Exception as e:
+    except Exception:
         import traceback
         print(traceback.format_exc())
-        return {
-            "success": False,
-            "error": str(e),
-            "crop": None,
-            "confidence": 0
-        }
+        return {"success": False, "error": "The video could not be checked. Please try a short, steady clip of one leaf.",
+                "crop": None, "confidence": 0}
+
+
+def _keep_district_warm():
+    """Recompute the district overview every 20 minutes (its cache lasts 15, the NWP cache 30), so the map opens
+    without waiting for 14 forecasts; one failure never stops the loop."""
+    import threading
+    import time
+
+    def loop():
+        while True:
+            try:
+                for season in (None, "Virippu", "Mundakan", "Puncha"):  # the NWP downloads are shared; later seasons are cheap
+                    nwp_advisory.district_overview(season, log_source=None)  # warm-up: not logged as a forecast
+            except Exception as e:
+                print(f"district warm-up skipped: {type(e).__name__}")
+            time.sleep(20 * 60)
+    if os.getenv("CROPCAST_WARM", "1") != "0":
+        threading.Thread(target=loop, daemon=True, name="district-warm").start()
 
 
 @app.on_event("startup")
 def startup_event():
-    """Load the image models in the background so the forecast API is available immediately."""
+    """Load the image models in the background so the forecast API is available immediately, and keep the forecast
+    cache for every location warm so page views do not wait on Open-Meteo."""
     import threading
     threading.Thread(target=crop_classifier.initialize, daemon=True).start()
-    # warm the forecast cache for every location so the first page views do not wait on Open-Meteo
-    threading.Thread(target=lambda: nwp_advisory.district_overview("Mundakan"), daemon=True).start()
+    _keep_district_warm()
     # Initialize auth module (MongoDB connection)
     try:
         auth.get_db()
@@ -308,6 +369,8 @@ async def login(request: Request):
         credentials = auth.UserLogin(**data)
         result = auth.login_user(credentials)
         return result
+    except PermissionError as e:
+        raise HTTPException(status_code=429, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=401, detail=str(e))
     except Exception as e:
@@ -331,8 +394,12 @@ async def verify(request: Request):
 
 
 @app.get("/auth/user/{user_id}")
-async def get_user(user_id: str):
-    """Get user profile by ID"""
+async def get_user(user_id: str, request: Request):
+    """Get your own profile: needs your login token (Authorization: Bearer ...); no one can read another user's."""
+    header = request.headers.get("authorization", "")
+    tok = auth.verify_token(header[7:]) if header.lower().startswith("bearer ") else {"valid": False}
+    if not tok.get("valid") or tok.get("user_id") != user_id:
+        raise HTTPException(status_code=401, detail="Sign in to see your own profile")
     try:
         user = auth.get_user_by_id(user_id)
         if not user:
@@ -367,19 +434,29 @@ def _plain(x):
 
 
 class AIAgentQuery(BaseModel):
-    query: str
+    query: str = Field(min_length=1, max_length=1000)  # bounds the cost of a paid model call
     context: dict = None
 
 @app.post("/api/ai-agent/query")
-async def ai_agent_query(request: AIAgentQuery):
+def ai_agent_query(request: AIAgentQuery, req: Request):
     """Natural-language advisory: routes the question to a crop-health, irrigation, weather or general agent,
     retrieves from the local knowledge base and cites live forecast data where used."""
+    ctx = request.context or {}
+    import advisor_llm
+    try:  # AI model first (Gemini or Claude, with the app's verified data as tools); rule-based advisor otherwise
+        ai = advisor_llm.answer(request.query, ctx, ctx.get("lang") or "en", req.client.host if req.client else "?")
+        if ai:
+            return {"success": True, **ai}
+    except Exception as e:
+        print(f"AI advisor unavailable, using the rule-based advisor: {type(e).__name__}: {str(e)[:200]}")
     try:
-        result = _plain(ai_agent.query_agent(request.query, request.context))
-        return {
-            "success": True,
-            **result
-        }
+        result = _plain(ai_agent.query_agent(request.query, ctx))
+        import advisor_guard
+        lang = advisor_guard.lang_of(request.query, ctx.get("lang"))
+        if lang in advisor_guard.NOTE and not result["answer"].startswith(advisor_guard.NOTE[lang]):
+            result["answer"] = advisor_guard.NOTE[lang] + "\n\n" + result["answer"]  # rule answers are en/ml only
+        # why the AI model did not answer (no_key, busy, limit, unsafe, error), so the app can say so
+        return {"success": True, **result, "ai_note": advisor_llm.unavailable_reason()}
     except Exception as e:
         import traceback
         print(f"AI Agent error: {traceback.format_exc()}")
@@ -429,3 +506,35 @@ def get_current_weather(location: str):
         return {"success": True, **nwp_advisory.current(location)}
     except requests.RequestException as e:
         return {"success": False, "location": location, "error": str(e)}
+
+
+@app.get("/api/weather/recent")
+def weather_recent(location: str | None = None, lat: float | None = None, lon: float | None = None, days: int = 30):
+    """Rain measured over the last `days` at the nearest IMD synoptic station (within 20 km), or null."""
+    if not 1 <= days <= 60:
+        raise HTTPException(400, "days must be 1-60")
+    if lat is None or lon is None:
+        if location not in nwp_advisory.locations():
+            raise HTTPException(404, f"unknown location {location!r}")
+        loc = nwp_advisory._load()["locs"].loc[location]
+        lat, lon = float(loc.latitude), float(loc.longitude)
+    try:
+        return {"recent": nwp_advisory.recent_rain(lat, lon, n=days)}
+    except Exception as e:  # station file missing: say so rather than fail the page
+        return {"recent": None, "error": str(e)[:120]}
+
+
+@app.get("/api/weather/hourly")
+def get_hourly_weather(location: str | None = None, lat: float | None = None, lon: float | None = None):
+    """Next 24 hours (rain amount and chance, temperature, humidity, wind), uncorrected model output."""
+    if lat is None or lon is None:
+        if location not in nwp_advisory.locations():
+            raise HTTPException(404, f"unknown location {location!r}")
+    else:
+        b = nwp_advisory.DISTRICT_BOUNDS
+        if not (b["lat"][0] <= lat <= b["lat"][1] and b["lon"][0] <= lon <= b["lon"][1]):
+            raise HTTPException(400, "point is outside Palakkad district")
+    try:
+        return nwp_advisory.hourly(location, lat, lon)
+    except requests.RequestException as e:
+        raise HTTPException(502, f"Forecast provider unavailable: {e}")

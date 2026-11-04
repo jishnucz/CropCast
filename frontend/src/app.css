@@ -28,7 +28,7 @@
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--font);
-  font-size: 15px; line-height: 1.55; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
+  font-size: 16px; line-height: 1.6; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
 }
 h1, h2, h3, h4, p, ul, ol, figure { margin: 0; }
 ul, ol { padding-left: 1.2em; }
@@ -117,7 +117,7 @@ textarea.control { min-height: 90px; resize: vertical; }
 
 .main { min-width: 0; display: flex; flex-direction: column; }
 .topbar {
-  position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px;
+  position: relative; z-index: 30; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px;
   padding: 12px clamp(16px, 3vw, 36px); background: rgba(238, 241, 244, 0.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line);
 }
 .topbar .field { flex: 1 1 150px; min-width: 0; max-width: 230px; }
@@ -181,6 +181,43 @@ textarea.control { min-height: 90px; resize: vertical; }
 .advice { display: grid; gap: 8px; }
 .advice-item { display: grid; grid-template-columns: 96px 1fr; gap: 14px; padding: 12px 16px; background: var(--paper); border: 1px solid var(--line); border-left: 3px solid var(--caution); border-radius: var(--r-sm); font-size: 0.9rem; }
 .advice-item time { font-weight: 600; color: var(--ink-2); }
+
+/* ── Field bar summary (collapsed) ────────────────────────────────────── */
+.fieldbar { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; font-size: 0.92rem; color: var(--ink-2); }
+.fieldbar strong { color: var(--ink); font-weight: 600; }
+
+/* ── What to do: the one sentence a farmer reads first ────────────────── */
+.today { padding: 16px 20px; border-radius: var(--r-md); background: var(--paper); border: 1px solid var(--line); border-left: 5px solid var(--calm); display: grid; gap: 6px; }
+.today p { font-size: 1.15rem; font-weight: 600; line-height: 1.4; max-width: 62ch; }
+.today span { color: var(--ink-2); font-size: 0.9rem; }
+.today-lead p { font-size: clamp(1.2rem, 2.6vw, 1.5rem); }
+.today-warn { border-left-color: var(--caution); background: #fffaf0; }
+.today-good { border-left-color: var(--calm); }
+.today-plain { border-left-color: var(--ink-3); }
+
+/* ── My field (home) ──────────────────────────────────────────────────── */
+.myfield { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.myfield > div { display: grid; gap: 2px; }
+.myfield strong { font-size: 1.1rem; font-weight: 600; }
+.myfield span { color: var(--ink-2); font-size: 0.9rem; }
+
+/* ── Quick tools (home) ───────────────────────────────────────────────── */
+.tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+.tool { display: grid; gap: 4px; justify-items: start; text-align: left; padding: 14px 16px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-md); color: var(--ink); }
+.tool:hover { border-color: var(--ink-3); }
+.tool svg { color: var(--rain); margin-bottom: 4px; }
+.tool strong { font-weight: 600; font-size: 0.95rem; }
+.tool span { color: var(--ink-3); font-size: 0.82rem; }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+/* ── Day boards: field work and hazards by day ────────────────────────── */
+.board { width: 100%; min-width: 620px; border-collapse: separate; border-spacing: 3px; font-size: 0.86rem; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-md); padding: 6px; }
+.board thead th { font-weight: 400; color: var(--ink-3); font-size: 0.78rem; text-align: center; padding: 4px 2px 6px; }
+.board thead th strong { display: block; color: var(--ink); font-size: 0.86rem; font-weight: 600; }
+.board tbody th { text-align: left; font-weight: 500; color: var(--ink-2); padding: 0 10px 0 6px; white-space: nowrap; }
+.board td { text-align: center; padding: 9px 4px; border-radius: var(--r-sm); font-weight: 600; }
+.board tr.is-focus th { color: var(--ink); font-weight: 600; }
+.board tr.is-focus th::before { content: ""; display: inline-block; width: 3px; height: 0.9em; margin-right: 7px; vertical-align: -1px; background: var(--rain); border-radius: 2px; }
 
 /* ── Tables ───────────────────────────────────────────────────────────── */
 .scroll-x { overflow-x: auto; }
@@ -318,7 +355,7 @@ textarea.control { min-height: 90px; resize: vertical; }
   }
   .brand, .nav-label, .rail-foot { display: none; }
   .nav-group { display: contents; }
-  .nav-btn { flex-direction: column; gap: 3px; min-width: 76px; padding: 6px 8px; font-size: 0.68rem; text-align: center; justify-content: center; }
+  .nav-btn { flex-direction: column; gap: 3px; min-width: 76px; max-width: 96px; padding: 6px 8px; font-size: 0.68rem; text-align: center; justify-content: center; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
   .nav-btn[aria-current="page"] { box-shadow: inset 0 -2px 0 #7fb0e6; }
   .content { padding-bottom: 104px; }
   .week { grid-template-columns: repeat(6, 118px); overflow-x: auto; }
@@ -341,3 +378,55 @@ textarea.control { min-height: 90px; resize: vertical; }
   .shell { display: block; }
   body { background: #fff; }
 }
+
+/* ── Next 24 hours, glance, watch list, radar ─────────────────────────── */
+.lead-line { font-weight: 600; }
+.lead-line .muted { font-weight: 400; }
+.hours { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 2px; align-items: end; }
+.hour { display: grid; gap: 3px; justify-items: center; min-width: 0; }
+.hour-bar { position: relative; width: 100%; height: 72px; background: var(--rain-wash); border-radius: 3px; overflow: hidden; }
+.hour-bar i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--rain); border-radius: 3px 3px 0 0; }
+.hour span { font-size: 0.7rem; color: var(--ink-3); min-height: 1em; }
+.glance { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-md); }
+.glance > div { display: grid; gap: 2px; padding: 12px 16px; border-left: 1px solid var(--line-soft); }
+.glance > div:first-child { border-left: 0; }
+.glance span { font-size: 0.78rem; color: var(--ink-3); }
+.glance strong { font-size: 1.25rem; font-weight: 600; }
+.glance small { font-size: 0.8rem; color: var(--ink-3); }
+.watch { border-bottom: 1px solid var(--line-soft); padding: 8px 0; }
+.watch:last-child { border-bottom: 0; }
+.watch summary { cursor: pointer; display: flex; align-items: center; gap: 8px; list-style: none; }
+.watch summary::-webkit-details-marker { display: none; }
+.watch summary::after { content: "+"; margin-left: auto; color: var(--ink-3); }
+.watch[open] summary::after { content: "–"; }
+.watch p { margin-top: 8px; font-size: 0.88rem; color: var(--ink-2); }
+.radar { width: 100%; max-height: 420px; object-fit: contain; border-radius: var(--r-sm); background: #0f171f; }
+
+/* ── Disease risk ─────────────────────────────────────────────────────── */
+.risk-item { display: grid; gap: 4px; padding: 10px 12px; border-radius: var(--r-sm); border-left: 4px solid var(--caution); background: #fffaf0; }
+.risk-item-high { border-left-color: var(--heat); background: var(--heat-wash); }
+.risk-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.risk-item p { font-size: 0.9rem; color: var(--ink-2); }
+
+/* farm planner: plain readable lists */
+.plain-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.plain-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--line, #e3e7ea); }
+.plain-list li .btn { margin-left: auto; }
+
+.board td .why { display: block; font-size: 0.7rem; opacity: 0.8; }
+
+.measured { display: flex; align-items: flex-end; gap: 2px; height: 90px; }
+.measured .mbar { flex: 1; height: 100%; display: flex; align-items: flex-end; background: var(--line-soft); border-radius: 2px; }
+.measured .mbar i { display: block; width: 100%; background: #46697a; border-radius: 2px; }
+
+/* Malayalam, Tamil and Hindi scripts need a little more size to read on a phone */
+html:lang(ml) body, html:lang(ta) body, html:lang(hi) body { font-size: 17px; }
+
+/* Today card: ranked actions for the field */
+.plan { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 8px; }
+.plan-item { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; font-size: 1.05rem; line-height: 1.45; }
+.plan-item svg { margin-top: 2px; color: var(--calm); }
+.plan-warn svg { color: var(--caution); }
+.plan-plain svg { color: var(--ink-3); }
+.tp-vote { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; color: var(--ink-2); font-size: 0.9rem; }
+.tp-alerts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }

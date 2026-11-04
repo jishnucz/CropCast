@@ -1,0 +1,1346 @@
+{
+ "methods_compared": {
+  "tmax": "served",
+  "tmin": "served",
+  "precip": "served"
+ },
+ "official_comparison": {
+  "note": "IMD medium-range district forecast as printed in KAU agromet advisory bulletins (English, Palakkad and Thrissur). Matched to our out-of-fold forecast for the same location, valid date and lead day.",
+  "bulletins": 211,
+  "matched_rows": 1715,
+  "period": [
+   "2024-09-01",
+   "2026-10-28"
+  ],
+  "truth": {
+   "station": {
+    "tmax": {
+     "n": 1701,
+     "n_days": 741,
+     "locations": [
+      "Palakkad",
+      "Thrissur"
+     ],
+     "mae": {
+      "imd_official": 2.398941798941799,
+      "ours_median": 1.4022587084896352,
+      "raw_mean": 1.5809719772682738
+     },
+     "bias": {
+      "imd_official": -1.0431510875955319,
+      "ours_median": 0.5670846677821639,
+      "raw_mean": -0.7774838330393886
+     },
+     "crps": {
+      "imd_official": 2.398941798941799,
+      "ours": 1.031188074192968
+     },
+     "mae_by_lead": {
+      "1": {
+       "imd_official": 2.3454545454545452,
+       "ours_median": 1.2981349643024884,
+       "raw_mean": 1.4867057673509287
+      },
+      "2": {
+       "imd_official": 2.335568513119534,
+       "ours_median": 1.3260424833603575,
+       "raw_mean": 1.56044703595724
+      },
+      "3": {
+       "imd_official": 2.48698224852071,
+       "ours_median": 1.539829205620218,
+       "raw_mean": 1.6390532544378698
+      },
+      "4": {
+       "imd_official": 2.3741935483870966,
+       "ours_median": 1.458111816137767,
+       "raw_mean": 1.5995112414467252
+      },
+      "5": {
+       "imd_official": 2.4541420118343193,
+       "ours_median": 1.3907309695813785,
+       "raw_mean": 1.6201183431952666
+      }
+     },
+     "ours_median_vs_official": {
+      "mean_diff": -0.8940506630527293,
+      "ci95": [
+       -1.8140477956269059,
+       -0.13760289014377858
+      ],
+      "dm_p": 0.05062490870411129,
+      "n_days": 741
+     },
+     "ours_crps_vs_official": {
+      "mean_diff": -1.2667646222232312,
+      "ci95": [
+       -2.1886639962969516,
+       -0.5185756006380724
+      ],
+      "dm_p": 0.005481097206209595,
+      "n_days": 741
+     }
+    },
+    "tmin": {
+     "n": 1659,
+     "n_days": 726,
+     "locations": [
+      "Palakkad",
+      "Thrissur"
+     ],
+     "mae": {
+      "imd_official": 1.7815551537070526,
+      "ours_median": 0.8033812901713606,
+      "raw_mean": 1.1085392806911794
+     },
+     "bias": {
+      "imd_official": -0.7786618444846294,
+      "ours_median": -0.09876061198652472,
+      "raw_mean": -0.9231263813542294
+     },
+     "crps": {
+      "imd_official": 1.7815551537070526,
+      "ours": 0.6001554462087589
+     },
+     "mae_by_lead": {
+      "1": {
+       "imd_official": 1.6617469879518074,
+       "ours_median": 0.7752309201711632,
+       "raw_mean": 1.0160642570281126
+      },
+      "2": {
+       "imd_official": 1.7600000000000005,
+       "ours_median": 0.7775300552595907,
+       "raw_mean": 1.1197014925373134
+      },
+      "3": {
+       "imd_official": 1.8268882175226588,
+       "ours_median": 0.7946113033237056,
+       "raw_mean": 1.0828801611278953
+      },
+      "4": {
+       "imd_official": 1.8012012012012013,
+       "ours_median": 0.8405913779685448,
+       "raw_mean": 1.1339339339339338
+      },
+      "5": {
+       "imd_official": 1.8591463414634144,
+       "ours_median": 0.8293507808592261,
+       "raw_mean": 1.1908536585365854
+      }
+     },
+     "ours_median_vs_official": {
+      "mean_diff": -0.9198822069211878,
+      "ci95": [
+       -1.5359378774895156,
+       -0.3893827622871646
+      ],
+      "dm_p": 0.004687967112111391,
+      "n_days": 726
+     },
+     "ours_crps_vs_official": {
+      "mean_diff": -1.1253205637687311,
+      "ci95": [
+       -1.7381372752047504,
+       -0.5976543172863084
+      ],
+      "dm_p": 0.0005315561179650707,
+      "n_days": 726
+     }
+    },
+    "precip": {
+     "n": 1652,
+     "n_days": 720,
+     "locations": [
+      "Palakkad",
+      "Thrissur"
+     ],
+     "mae": {
+      "imd_official": 7.401150121065375,
+      "ours_median": 6.38523311038002,
+      "raw_mean": 6.838155770782889
+     },
+     "bias": {
+      "imd_official": -3.892191283292978,
+      "ours_median": -4.377762214511741,
+      "raw_mean": -3.114265536723164
+     },
+     "crps": {
+      "imd_official": 7.401150121065375,
+      "ours": 5.163281295737191
+     },
+     "mae_by_lead": {
+      "1": {
+       "imd_official": 7.387724550898204,
+       "ours_median": 6.4258266646945,
+       "raw_mean": 6.558483033932134
+      },
+      "2": {
+       "imd_official": 7.86969696969697,
+       "ours_median": 6.63450064897226,
+       "raw_mean": 6.946767676767677
+      },
+      "3": {
+       "imd_official": 6.931722054380665,
+       "ours_median": 5.8456984109477,
+       "raw_mean": 6.414400805639476
+      },
+      "4": {
+       "imd_official": 6.440963855421687,
+       "ours_median": 5.416055170864113,
+       "raw_mean": 6.233132530120482
+      },
+      "5": {
+       "imd_official": 8.398153846153846,
+       "ours_median": 7.62996088439511,
+       "raw_mean": 8.064923076923076
+      }
+     },
+     "ours_median_vs_official": {
+      "mean_diff": -0.9701398279051947,
+      "ci95": [
+       -1.5226823926086523,
+       -0.5500408044326214
+      ],
+      "dm_p": 0.00012063246091664759,
+      "n_days": 720
+     },
+     "ours_crps_vs_official": {
+      "mean_diff": -2.083300799088698,
+      "ci95": [
+       -2.7122185791638875,
+       -1.5488765924847918
+      ],
+      "dm_p": 1.0423883978205595e-11,
+      "n_days": 720
+     },
+     "events": {
+      "rain_day_2.5": {
+       "imd_official": {
+        "events": 526,
+        "forecast_yes": 629,
+        "hit_rate": 0.6901140684410646,
+        "false_alarm_ratio": 0.42289348171701113,
+        "peirce": 0.45387961018173956,
+        "heidke": 0.4313741222383403
+       },
+       "ours_p>=0.5": {
+        "events": 526,
+        "forecast_yes": 396,
+        "hit_rate": 0.5684410646387833,
+        "false_alarm_ratio": 0.24494949494949494,
+        "peirce": 0.4822954163261723,
+        "heidke": 0.516292049537663
+       },
+       "ours_best_threshold": {
+        "p": 0.3,
+        "events": 526,
+        "forecast_yes": 680,
+        "hit_rate": 0.8346007604562737,
+        "false_alarm_ratio": 0.35441176470588237,
+        "peirce": 0.6205687888754567,
+        "heidke": 0.575664551212575
+       },
+       "raw_mean": {
+        "events": 526,
+        "forecast_yes": 736,
+        "hit_rate": 0.8365019011406845,
+        "false_alarm_ratio": 0.40217391304347827,
+        "peirce": 0.5736244588671497,
+        "heidke": 0.5184746580067024
+       }
+      },
+      "rain_35": {
+       "imd_official": {
+        "events": 121,
+        "forecast_yes": 10,
+        "hit_rate": 0.049586776859504134,
+        "false_alarm_ratio": 0.4,
+        "peirce": 0.046974105402939795,
+        "heidke": 0.0813301431829228
+       },
+       "ours_p>=0.5": {
+        "events": 121,
+        "forecast_yes": 34,
+        "hit_rate": 0.2066115702479339,
+        "false_alarm_ratio": 0.2647058823529412,
+        "peirce": 0.20073305947066414,
+        "heidke": 0.3000903838083858
+       },
+       "ours_best_threshold": {
+        "p": 0.1,
+        "events": 121,
+        "forecast_yes": 188,
+        "hit_rate": 0.5785123966942148,
+        "false_alarm_ratio": 0.6276595744680851,
+        "peirce": 0.5014385887255669,
+        "heidke": 0.39955954337035327
+       },
+       "raw_mean": {
+        "events": 121,
+        "forecast_yes": 25,
+        "hit_rate": 0.1487603305785124,
+        "false_alarm_ratio": 0.28,
+        "peirce": 0.1441881555295248,
+        "heidke": 0.22719037857975133
+       }
+      },
+      "heavy_rain_64": {
+       "imd_official": {
+        "events": 45,
+        "forecast_yes": 0,
+        "hit_rate": 0.0,
+        "false_alarm_ratio": null,
+        "peirce": 0.0,
+        "heidke": 0.0
+       },
+       "ours_p>=0.5": {
+        "events": 45,
+        "forecast_yes": 7,
+        "hit_rate": 0.13333333333333333,
+        "false_alarm_ratio": 0.14285714285714285,
+        "peirce": 0.13271105579755238,
+        "heidke": 0.22508619274339167
+       },
+       "ours_best_threshold": {
+        "p": 0.1,
+        "events": 45,
+        "forecast_yes": 55,
+        "hit_rate": 0.37777777777777777,
+        "false_alarm_ratio": 0.6909090909090909,
+        "peirce": 0.3541312314181014,
+        "heidke": 0.319613104524181
+       },
+       "raw_mean": {
+        "events": 45,
+        "forecast_yes": 2,
+        "hit_rate": 0.022222222222222223,
+        "false_alarm_ratio": 0.5,
+        "peirce": 0.021599944686441264,
+        "heidke": 0.04032841061654371
+       }
+      }
+     }
+    }
+   },
+   "imd_gridded": {
+    "precip": {
+     "n": 887,
+     "n_days": 440,
+     "locations": [
+      "Palakkad",
+      "Thrissur"
+     ],
+     "mae": {
+      "imd_official": 6.978682074408117,
+      "ours_median": 5.6707236534252585,
+      "raw_mean": 6.003648628335212
+     },
+     "bias": {
+      "imd_official": -3.0626775648252536,
+      "ours_median": -3.523250932309641,
+      "raw_mean": -2.1708699736941
+     },
+     "crps": {
+      "imd_official": 6.978682074408117,
+      "ours": 4.419808696030898
+     },
+     "mae_by_lead": {
+      "1": {
+       "imd_official": 7.47147191011236,
+       "ours_median": 6.262775242892843,
+       "raw_mean": 6.476247191011236
+      },
+      "2": {
+       "imd_official": 6.52813966480447,
+       "ours_median": 5.30209589723848,
+       "raw_mean": 5.469882681564247
+      },
+      "3": {
+       "imd_official": 6.6356,
+       "ours_median": 5.687696388511952,
+       "raw_mean": 5.943314285714285
+      },
+      "4": {
+       "imd_official": 5.895883333333334,
+       "ours_median": 4.21540538239409,
+       "raw_mean": 4.921912962962963
+      },
+      "5": {
+       "imd_official": 8.395102857142858,
+       "ours_median": 6.925502199583212,
+       "raw_mean": 7.24189142857143
+      }
+     },
+     "ours_median_vs_official": {
+      "mean_diff": -1.1098550448406126,
+      "ci95": [
+       -1.8936727957004789,
+       -0.47349070533612025
+      ],
+      "dm_p": 0.002410356912438738,
+      "n_days": 440
+     },
+     "ours_crps_vs_official": {
+      "mean_diff": -2.167806986871555,
+      "ci95": [
+       -3.144931750999586,
+       -1.4080805802157077
+      ],
+      "dm_p": 1.3606680706601537e-06,
+      "n_days": 440
+     },
+     "events": {
+      "rain_day_2.5": {
+       "imd_official": {
+        "events": 321,
+        "forecast_yes": 370,
+        "hit_rate": 0.7165109034267912,
+        "false_alarm_ratio": 0.3783783783783784,
+        "peirce": 0.4691610801052365,
+        "heidke": 0.45415675440956693
+       },
+       "ours_p>=0.5": {
+        "events": 321,
+        "forecast_yes": 220,
+        "hit_rate": 0.5545171339563862,
+        "false_alarm_ratio": 0.19090909090909092,
+        "peirce": 0.48031218695991984,
+        "heidke": 0.5154107616935448
+       },
+       "ours_best_threshold": {
+        "p": 0.3,
+        "events": 321,
+        "forecast_yes": 362,
+        "hit_rate": 0.7975077881619937,
+        "false_alarm_ratio": 0.292817679558011,
+        "peirce": 0.6102286362185309,
+        "heidke": 0.5938133507579998
+       },
+       "raw_mean": {
+        "events": 321,
+        "forecast_yes": 415,
+        "hit_rate": 0.8161993769470405,
+        "false_alarm_ratio": 0.3686746987951807,
+        "peirce": 0.545881355745627,
+        "heidke": 0.5133462042121936
+       }
+      },
+      "rain_35": {
+       "imd_official": {
+        "events": 55,
+        "forecast_yes": 10,
+        "hit_rate": 0.07272727272727272,
+        "false_alarm_ratio": 0.6,
+        "peirce": 0.06551573426573426,
+        "heidke": 0.10602068782600961
+       },
+       "ours_p>=0.5": {
+        "events": 55,
+        "forecast_yes": 24,
+        "hit_rate": 0.2545454545454545,
+        "false_alarm_ratio": 0.4166666666666667,
+        "peirce": 0.24252622377622374,
+        "heidke": 0.329156347782243
+       },
+       "ours_best_threshold": {
+        "p": 0.1,
+        "events": 55,
+        "forecast_yes": 114,
+        "hit_rate": 0.6545454545454545,
+        "false_alarm_ratio": 0.6842105263157895,
+        "peirce": 0.5607954545454545,
+        "heidke": 0.3736377335963834
+       },
+       "raw_mean": {
+        "events": 55,
+        "forecast_yes": 19,
+        "hit_rate": 0.18181818181818182,
+        "false_alarm_ratio": 0.47368421052631576,
+        "peirce": 0.17100087412587414,
+        "heidke": 0.24627053565808468
+       }
+      },
+      "heavy_rain_64": {
+       "imd_official": {
+        "events": 15,
+        "forecast_yes": 0,
+        "hit_rate": 0.0,
+        "false_alarm_ratio": null,
+        "peirce": 0.0,
+        "heidke": 0.0
+       },
+       "ours_p>=0.5": {
+        "events": 15,
+        "forecast_yes": 7,
+        "hit_rate": 0.2,
+        "false_alarm_ratio": 0.5714285714285714,
+        "peirce": 0.19541284403669726,
+        "heidke": 0.26481558226274393
+       },
+       "ours_best_threshold": {
+        "p": 0.1,
+        "events": 15,
+        "forecast_yes": 35,
+        "hit_rate": 0.6,
+        "false_alarm_ratio": 0.7428571428571429,
+        "peirce": 0.5701834862385321,
+        "heidke": 0.34448036951501093
+       },
+       "raw_mean": {
+        "events": 15,
+        "forecast_yes": 2,
+        "hit_rate": 0.0,
+        "false_alarm_ratio": 1.0,
+        "peirce": -0.0022935779816513763,
+        "heidke": -0.003994939742993912
+       }
+      }
+     }
+    }
+   },
+   "era5": {
+    "tmax": {
+     "n": 1701,
+     "n_days": 741,
+     "locations": [
+      "Palakkad",
+      "Thrissur"
+     ],
+     "mae": {
+      "imd_official": 2.7408583186360964,
+      "ours_median": 1.2077712936446223,
+      "raw_mean": 0.964275916127768
+     },
+     "bias": {
+      "imd_official": -0.5921222810111698,
+      "ours_median": 1.018113474366526,
+      "raw_mean": -0.32645502645502644
+     },
+     "crps": {
+      "imd_official": 2.7408583186360964,
+      "ours": 0.8496781309316601
+     },
+     "mae_by_lead": {
+      "1": {
+       "imd_official": 2.6249266862170084,
+       "ours_median": 1.108972700460216,
+       "raw_mean": 0.897360703812317
+      },
+      "2": {
+       "imd_official": 2.7218658892128276,
+       "ours_median": 1.1088956771717127,
+       "raw_mean": 0.9584062196307092
+      },
+      "3": {
+       "imd_official": 2.8440828402366862,
+       "ours_median": 1.2599117606349246,
+       "raw_mean": 0.9480276134122289
+      },
+      "4": {
+       "imd_official": 2.728152492668622,
+       "ours_median": 1.2853222799440982,
+       "raw_mean": 0.9972629521016619
+      },
+      "5": {
+       "imd_official": 2.7866863905325445,
+       "ours_median": 1.2774052952873636,
+       "raw_mean": 1.0207100591715976
+      }
+     },
+     "ours_median_vs_official": {
+      "mean_diff": -1.4813228366506885,
+      "ci95": [
+       -2.335554077788296,
+       -0.7918855800834592
+      ],
+      "dm_p": 0.0005698579955688565,
+      "n_days": 741
+     },
+     "ours_crps_vs_official": {
+      "mean_diff": -1.8256534179407338,
+      "ci95": [
+       -2.6838076514166676,
+       -1.1360472825797194
+      ],
+      "dm_p": 1.9252580670148234e-05,
+      "n_days": 741
+     }
+    },
+    "tmin": {
+     "n": 1659,
+     "n_days": 726,
+     "locations": [
+      "Palakkad",
+      "Thrissur"
+     ],
+     "mae": {
+      "imd_official": 1.813682941531043,
+      "ours_median": 0.6762784469264181,
+      "raw_mean": 1.3273658830620858
+     },
+     "bias": {
+      "imd_official": -1.154611211573237,
+      "ours_median": -0.4747099790751324,
+      "raw_mean": -1.2990757484428372
+     },
+     "crps": {
+      "imd_official": 1.813682941531043,
+      "ours": 0.5026830961791919
+     },
+     "mae_by_lead": {
+      "1": {
+       "imd_official": 1.749397590361446,
+       "ours_median": 0.6699171939528134,
+       "raw_mean": 1.2768072289156627
+      },
+      "2": {
+       "imd_official": 1.8095522388059704,
+       "ours_median": 0.656726420388293,
+       "raw_mean": 1.3266666666666669
+      },
+      "3": {
+       "imd_official": 1.8311178247734137,
+       "ours_median": 0.6889627393278831,
+       "raw_mean": 1.3185297079556897
+      },
+      "4": {
+       "imd_official": 1.812012012012012,
+       "ours_median": 0.6766256361036329,
+       "raw_mean": 1.3303303303303304
+      },
+      "5": {
+       "imd_official": 1.8670731707317076,
+       "ours_median": 0.6895337825868189,
+       "raw_mean": 1.3851626016260163
+      }
+     },
+     "ours_median_vs_official": {
+      "mean_diff": -1.0617519029682116,
+      "ci95": [
+       -1.6994309947981103,
+       -0.5220468188580075
+      ],
+      "dm_p": 0.0015861045245557648,
+      "n_days": 726
+     },
+     "ours_crps_vs_official": {
+      "mean_diff": -1.242115049586647,
+      "ci95": [
+       -1.8751071282395202,
+       -0.7002447599214653
+      ],
+      "dm_p": 0.00020372281452329943,
+      "n_days": 726
+     }
+    }
+   }
+  }
+ },
+ "point_recalibration": {
+  "note": "Leave-one-station-out: correction fitted on the other stations, scored on the held-out one.",
+  "by_var": {
+   "tmax": {
+    "method": "emos",
+    "stations": {
+     "Coimbatore": {
+      "n": 5657,
+      "params": {
+       "shift": 3.6997913083123284,
+       "slope": 0.9117400624188384,
+       "spread_factor": 1.4500000000000006
+      },
+      "crps_before": 1.18558648659558,
+      "crps_after": 0.7887064117248794,
+      "coverage90_before": 0.6416828707795651,
+      "coverage90_after": 0.9681810146720877,
+      "after_vs_before": {
+       "mean_diff": -0.39667145589237857,
+       "ci95": [
+        -0.4565707130393585,
+        -0.3356716444717686
+       ],
+       "dm_p": 0.0,
+       "n_days": 944
+      }
+     },
+     "Palakkad": {
+      "n": 5699,
+      "params": {
+       "shift": 4.181106756771156,
+       "slope": 0.9077999528398846,
+       "spread_factor": 1.1500000000000004
+      },
+      "crps_before": 1.1496562906416519,
+      "crps_after": 1.1114301507057127,
+      "coverage90_before": 0.6652044218283909,
+      "coverage90_after": 0.7703105808036498,
+      "after_vs_before": {
+       "mean_diff": -0.038689564698534816,
+       "ci95": [
+        -0.15100319973354648,
+        0.07003509137015976
+       ],
+       "dm_p": 0.5090155489926238,
+       "n_days": 951
+      }
+     },
+     "Thrissur": {
+      "n": 5693,
+      "params": {
+       "shift": 4.0908136185665205,
+       "slope": 0.9024474549467222,
+       "spread_factor": 1.3000000000000007
+      },
+      "crps_before": 1.2428698956824782,
+      "crps_after": 0.9067314730305943,
+      "coverage90_before": 0.6249780432109608,
+      "coverage90_after": 0.900052696293694,
+      "after_vs_before": {
+       "mean_diff": -0.33673927724931385,
+       "ci95": [
+        -0.41452235553547717,
+        -0.25515462883624795
+       ],
+       "dm_p": 8.881784197001252e-16,
+       "n_days": 950
+      }
+     }
+    }
+   },
+   "tmin": {
+    "method": "emos",
+    "stations": {
+     "Coimbatore": {
+      "n": 5639,
+      "params": {
+       "shift": -0.18541109541243664,
+       "slope": 0.9940305434124747,
+       "spread_factor": 1.3000000000000007
+      },
+      "crps_before": 0.6360401680670656,
+      "crps_after": 0.5598909151036386,
+      "coverage90_before": 0.7465862741620855,
+      "coverage90_after": 0.8935981557013655,
+      "after_vs_before": {
+       "mean_diff": -0.07593514480144209,
+       "ci95": [
+        -0.09901853490417173,
+        -0.05076866512151271
+       ],
+       "dm_p": 3.490536304440184e-09,
+       "n_days": 941
+      }
+     },
+     "Palakkad": {
+      "n": 5483,
+      "params": {
+       "shift": -2.1327730893528156,
+       "slope": 1.0658761683365758,
+       "spread_factor": 1.2500000000000004
+      },
+      "crps_before": 0.5670253353872666,
+      "crps_after": 0.6285119120170465,
+      "coverage90_before": 0.7789531278497173,
+      "coverage90_after": 0.8216304942549699,
+      "after_vs_before": {
+       "mean_diff": 0.061626233541299265,
+       "ci95": [
+        0.028143640074168967,
+        0.0936265062599203
+       ],
+       "dm_p": 0.00039076712911145783,
+       "n_days": 915
+      }
+     },
+     "Thrissur": {
+      "n": 5321,
+      "params": {
+       "shift": -2.511746520057785,
+       "slope": 1.0929470246047175,
+       "spread_factor": 1.3500000000000005
+      },
+      "crps_before": 0.6434798470347532,
+      "crps_after": 0.5644721733603556,
+      "coverage90_before": 0.747979703063334,
+      "coverage90_after": 0.900018793459876,
+      "after_vs_before": {
+       "mean_diff": -0.07886920170288918,
+       "ci95": [
+        -0.0976374130220067,
+        -0.061789511519149284
+       ],
+       "dm_p": 2.220446049250313e-16,
+       "n_days": 888
+      }
+     }
+    }
+   },
+   "precip": {
+    "method": "emos",
+    "stations": {
+     "Coimbatore": {
+      "n": 5624,
+      "params": {
+       "shift": 0.0,
+       "slope": 1.056184193397206,
+       "spread_factor": 1.2000000000000006
+      },
+      "crps_before": 1.5414169661649495,
+      "crps_after": 1.567635018880572,
+      "coverage90_before": 0.962126600284495,
+      "coverage90_after": 0.9676386913229018,
+      "after_vs_before": {
+       "mean_diff": 0.02617294205988387,
+       "ci95": [
+        0.012203125028473089,
+        0.04236193683435585
+       ],
+       "dm_p": 0.0009558487037457652,
+       "n_days": 939
+      }
+     },
+     "Palakkad": {
+      "n": 5462,
+      "params": {
+       "shift": 0.0,
+       "slope": 1.023150614420853,
+       "spread_factor": 1.0500000000000003
+      },
+      "crps_before": 4.5945391227215415,
+      "crps_after": 4.574553403388333,
+      "coverage90_before": 0.9154155986818016,
+      "coverage90_after": 0.9205419260344196,
+      "after_vs_before": {
+       "mean_diff": -0.01994777417114445,
+       "ci95": [
+        -0.030731481605860533,
+        -0.009243939811877721
+       ],
+       "dm_p": 0.00037491001391409817,
+       "n_days": 912
+      }
+     },
+     "Thrissur": {
+      "n": 5312,
+      "params": {
+       "shift": 0.0,
+       "slope": 1.1295190963906911,
+       "spread_factor": 1.2000000000000006
+      },
+      "crps_before": 5.724930976028867,
+      "crps_after": 5.799210632461649,
+      "coverage90_before": 0.9348644578313253,
+      "coverage90_after": 0.9585843373493976,
+      "after_vs_before": {
+       "mean_diff": 0.07420359364331154,
+       "ci95": [
+        -0.016557559612431525,
+        0.16831301964646525
+       ],
+       "dm_p": 0.12670530279632897,
+       "n_days": 887
+      }
+     }
+    }
+   }
+  }
+ },
+ "block_sensitivity": {
+  "tmax: served vs raw_ens": {
+   "7": {
+    "ci95": [
+     -0.5244026427251747,
+     -0.3679561622832405
+    ],
+    "dm_p": 0.0
+   },
+   "14": {
+    "ci95": [
+     -0.5492219003928959,
+     -0.34585500875338837
+    ],
+    "dm_p": 0.0
+   },
+   "30": {
+    "ci95": [
+     -0.5730603131541704,
+     -0.32380790777391943
+    ],
+    "dm_p": 6.680878072984342e-12
+   },
+   "mean_diff": -0.446996854083558,
+   "n_days": 957
+  },
+  "tmax: served vs emos": {
+   "7": {
+    "ci95": [
+     -0.3318733494442976,
+     -0.17857667715251374
+    ],
+    "dm_p": 1.1015000023206767e-09
+   },
+   "14": {
+    "ci95": [
+     -0.35663970480153906,
+     -0.1566295137858086
+    ],
+    "dm_p": 7.65520403289699e-07
+   },
+   "30": {
+    "ci95": [
+     -0.38426863554374163,
+     -0.12650828864367453
+    ],
+    "dm_p": 0.00013225195927768496
+   },
+   "mean_diff": -0.25671646332055603,
+   "n_days": 957
+  },
+  "tmin: served vs raw_ens": {
+   "7": {
+    "ci95": [
+     -0.24902182583326002,
+     -0.1813196768192016
+    ],
+    "dm_p": 0.0
+   },
+   "14": {
+    "ci95": [
+     -0.2568853220748244,
+     -0.1743223827073852
+    ],
+    "dm_p": 0.0
+   },
+   "30": {
+    "ci95": [
+     -0.2651643588503725,
+     -0.17032163897673375
+    ],
+    "dm_p": 0.0
+   },
+   "mean_diff": -0.21443678939181393,
+   "n_days": 949
+  },
+  "tmin: served vs emos": {
+   "7": {
+    "ci95": [
+     -0.0604926719134533,
+     -0.01777552031837044
+    ],
+    "dm_p": 0.0003927638707206249
+   },
+   "14": {
+    "ci95": [
+     -0.0635656548376229,
+     -0.013609649136391157
+    ],
+    "dm_p": 0.0020092235485775767
+   },
+   "30": {
+    "ci95": [
+     -0.06670969351071153,
+     -0.008918939865993285
+    ],
+    "dm_p": 0.006553418579972048
+   },
+   "mean_diff": -0.04006558248923409,
+   "n_days": 949
+  },
+  "precip: served vs emos": {
+   "7": {
+    "ci95": [
+     -5.3570744648092364e-05,
+     -1.5203526253781163e-07
+    ],
+    "dm_p": 0.17497510996262045
+   },
+   "14": {
+    "ci95": [
+     -5.978127139297954e-05,
+     -2.742819362807285e-07
+    ],
+    "dm_p": 0.19650386451976232
+   },
+   "30": {
+    "ci95": [
+     -5.586520537700075e-05,
+     0.0
+    ],
+    "dm_p": 0.20312541594136158
+   },
+   "mean_diff": -2.0761504121106554e-05,
+   "n_days": 948
+  }
+ },
+ "decision_value": {
+  "note": "Cost-loss simulation on station truth: the farmer postpones the operation when the forecast says rain. Ours: postpone when P(rain >= t) >= a (the optimal rule for a calibrated forecast, fixed in advance, so nothing is tuned on the test data). Official IMD forecast and raw-model mean: postpone when their single value >= t. Relative value 1 = as good as a perfect forecast, 0 = no better than always or never postponing (climatology). This is a simulation with stylised costs, not a measured farm benefit.",
+  "n": 1652,
+  "n_days": 720,
+  "operations": {
+   "spraying": {
+    "threshold_mm": 5.0,
+    "event_rate": 0.28268765133171914,
+    "value": {
+     "0.1": {
+      "ours": 0.4514767932489454,
+      "imd_official": -0.6599156118143461,
+      "raw_mean": -0.49198312236286906
+     },
+     "0.2": {
+      "ours": 0.5316455696202532,
+      "imd_official": 0.17130801687763714,
+      "raw_mean": 0.2548523206751055
+     },
+     "0.3": {
+      "ours": 0.5457326399510555,
+      "imd_official": 0.40012236157846465,
+      "raw_mean": 0.4603854389721627
+     },
+     "0.4": {
+      "ours": 0.41970021413276226,
+      "imd_official": 0.3012134189864382,
+      "raw_mean": 0.37116345467523215
+     },
+     "0.5": {
+      "ours": 0.29336188436830846,
+      "imd_official": 0.16274089935760183,
+      "raw_mean": 0.2462526766595289
+     },
+     "0.6": {
+      "ours": 0.1970021413276233,
+      "imd_official": -0.04496788008565289,
+      "raw_mean": 0.05888650963597443
+     }
+    }
+   },
+   "sun_drying": {
+    "threshold_mm": 2.5,
+    "event_rate": 0.31840193704600483,
+    "value": {
+     "0.1": {
+      "ours": 0.4342806394316164,
+      "imd_official": -0.5390763765541742,
+      "raw_mean": 0.04973357015985792
+     },
+     "0.2": {
+      "ours": 0.5275310834813499,
+      "imd_official": 0.18472468916518653,
+      "raw_mean": 0.43161634103019525
+     },
+     "0.3": {
+      "ours": 0.6056838365896982,
+      "imd_official": 0.4259917110716401,
+      "raw_mean": 0.5589105979869746
+     },
+     "0.4": {
+      "ours": 0.5082382762991128,
+      "imd_official": 0.35297845373890985,
+      "raw_mean": 0.4613434727503169
+     },
+     "0.5": {
+      "ours": 0.3840304182509504,
+      "imd_official": 0.18441064638783272,
+      "raw_mean": 0.27376425855513314
+     },
+     "0.6": {
+      "ours": 0.2766159695817492,
+      "imd_official": -0.06844106463878337,
+      "raw_mean": -0.007604562737642403
+     }
+    }
+   },
+   "fertiliser_topdress": {
+    "threshold_mm": 35.5,
+    "event_rate": 0.07324455205811138,
+    "value": {
+     "0.1": {
+      "ours": 0.47015610651974277,
+      "imd_official": 0.0459136822773187,
+      "raw_mean": 0.1423324150596878
+     },
+     "0.2": {
+      "ours": 0.32024793388429756,
+      "imd_official": 0.04132231404958697,
+      "raw_mean": 0.13429752066115724
+     },
+     "0.3": {
+      "ours": 0.2125147579693035,
+      "imd_official": 0.03541912632821707,
+      "raw_mean": 0.12396694214876028
+     },
+     "0.4": {
+      "ours": 0.15702479338842995,
+      "imd_official": 0.02754820936639116,
+      "raw_mean": 0.11019283746556464
+     },
+     "0.5": {
+      "ours": 0.13223140495867755,
+      "imd_official": 0.016528925619834885,
+      "raw_mean": 0.09090909090909109
+     },
+     "0.6": {
+      "ours": 0.08264462809917347,
+      "imd_official": 0.0,
+      "raw_mean": 0.06198347107438034
+     }
+    }
+   }
+  }
+ },
+ "station_rain_0830": {
+  "cv": {
+   "period": [
+    "2024-03-01",
+    "2025-12-30"
+   ],
+   "rows": 11238,
+   "days": 654,
+   "scores": {
+    "mos": {
+     "crps": 4.7147309993502,
+     "mae": 5.485777523169651,
+     "bias": -1.5809132822428522,
+     "coverage90": 0.8930414664531056
+    },
+    "emos": {
+     "crps": 4.071931879071378,
+     "mae": 5.018508845702133,
+     "bias": -3.1871591966205357,
+     "coverage90": 0.9337960491190603
+    },
+    "lgbm": {
+     "crps": 4.299008635986554,
+     "mae": 5.387476764658882,
+     "bias": -3.3576394059487473,
+     "coverage90": 0.9425164620039153
+    },
+    "qrnn": {
+     "crps": 4.11847274191218,
+     "mae": 5.223927510626949,
+     "bias": -3.950432711518263,
+     "coverage90": 0.9079017618793379
+    },
+    "transformer": {
+     "crps": 4.114125794618871,
+     "mae": 5.110904734884427,
+     "bias": -3.107719547308559,
+     "coverage90": 0.9341519843388504
+    },
+    "raw_ens": {
+     "crps": 4.782000238851266,
+     "mae": 5.434703683929525,
+     "bias": -2.6653497063534437,
+     "coverage90": 0.48629649403808506
+    },
+    "climatology": {
+     "crps": 4.917989168063284,
+     "mae": 5.813000528924108,
+     "bias": -3.7596636342440646,
+     "coverage90": 0.8788040576615056
+    }
+   },
+   "emos_vs": {
+    "mos": {
+     "mean_diff": -0.6370589556577363,
+     "ci95": [
+      -0.7933460018771024,
+      -0.5060236932381944
+     ],
+     "dm_p": 0.0,
+     "n_days": 654
+    },
+    "lgbm": {
+     "mean_diff": -0.21960614754095326,
+     "ci95": [
+      -0.4631727341937103,
+      -0.031928918018737505
+     ],
+     "dm_p": 0.05227364251577993,
+     "n_days": 654
+    },
+    "qrnn": {
+     "mean_diff": -0.040232600323540806,
+     "ci95": [
+      -0.15216786214807557,
+      0.057372370276866085
+     ],
+     "dm_p": 0.4590077665949237,
+     "n_days": 654
+    },
+    "transformer": {
+     "mean_diff": -0.03692772909388033,
+     "ci95": [
+      -0.18352053645585734,
+      0.08957979593517411
+     ],
+     "dm_p": 0.5891690283920696,
+     "n_days": 654
+    },
+    "raw_ens": {
+     "mean_diff": -0.7063125862063019,
+     "ci95": [
+      -0.8923586489154413,
+      -0.5476306017454916
+     ],
+     "dm_p": 5.10702591327572e-15,
+     "n_days": 654
+    },
+    "climatology": {
+     "mean_diff": -0.8515894814055699,
+     "ci95": [
+      -1.3793804889154033,
+      -0.455760531708798
+     ],
+     "dm_p": 0.0006306377783391603,
+     "n_days": 654
+    }
+   }
+  },
+  "holdout_2026": {
+   "period": [
+    "2026-01-01",
+    "2026-10-28"
+   ],
+   "rows": 5160,
+   "days": 294,
+   "scores": {
+    "mos": {
+     "crps": 4.165638054893152,
+     "mae": 4.920606508496986,
+     "bias": -1.0058064842596837,
+     "coverage90": 0.9034883720930232
+    },
+    "emos": {
+     "crps": 3.568752828232161,
+     "mae": 4.420725565319048,
+     "bias": -2.5841959708438544,
+     "coverage90": 0.9463178294573643
+    },
+    "lgbm": {
+     "crps": 3.6676874496786356,
+     "mae": 4.592409964241883,
+     "bias": -2.2983411474323914,
+     "coverage90": 0.9531007751937984
+    },
+    "qrnn": {
+     "crps": 3.5385885310866114,
+     "mae": 4.33482490450837,
+     "bias": -2.992335816704949,
+     "coverage90": 0.9131782945736434
+    },
+    "transformer": {
+     "crps": 3.5482664756945623,
+     "mae": 4.423702040217643,
+     "bias": -2.168183635852133,
+     "coverage90": 0.9467054263565892
+    },
+    "raw_ens": {
+     "crps": 4.191027947776418,
+     "mae": 4.645135658914729,
+     "bias": -2.0251356589147287,
+     "coverage90": 0.47306201550387594
+    },
+    "climatology": {
+     "crps": 4.141935422043161,
+     "mae": 4.993934106116234,
+     "bias": -2.291414721008795,
+     "coverage90": 0.8627906976744186
+    }
+   },
+   "emos_vs": {
+    "mos": {
+     "mean_diff": -0.6044126774279305,
+     "ci95": [
+      -0.7438701208198162,
+      -0.46112330398293305
+     ],
+     "dm_p": 4.440892098500626e-16,
+     "n_days": 294
+    },
+    "lgbm": {
+     "mean_diff": -0.10965778344480341,
+     "ci95": [
+      -0.20812028735353816,
+      -0.013441766623696436
+     ],
+     "dm_p": 0.026307380819636794,
+     "n_days": 294
+    },
+    "qrnn": {
+     "mean_diff": 0.036778895302464996,
+     "ci95": [
+      -0.05112891228646025,
+      0.1445791641224415
+     ],
+     "dm_p": 0.46332591160915704,
+     "n_days": 294
+    },
+    "transformer": {
+     "mean_diff": 0.026604690974449143,
+     "ci95": [
+      -0.07229069080081639,
+      0.15972683533672916
+     ],
+     "dm_p": 0.6574086010589619,
+     "n_days": 294
+    },
+    "raw_ens": {
+     "mean_diff": -0.6002858393821673,
+     "ci95": [
+      -0.8269582611145179,
+      -0.39263892348105583
+     ],
+     "dm_p": 7.401616808344613e-08,
+     "n_days": 294
+    },
+    "climatology": {
+     "mean_diff": -0.5549415091553209,
+     "ci95": [
+      -0.8192221265928306,
+      -0.3045646545442595
+     ],
+     "dm_p": 2.4308937390582486e-05,
+     "n_days": 294
+    }
+   }
+  }
+ },
+ "holm_adjusted_p": {
+  "station rain 08:30 (cv): emos vs mos": 0.0,
+  "station rain 08:30 (holdout_2026): emos vs mos": 1.509903313490213e-14,
+  "station rain 08:30 (cv): emos vs raw_ens": 1.6853185513809876e-13,
+  "vs_station: emos_vs_raw_ens tmin": 1.1554348589015717e-09,
+  "vs_station: emos_vs_raw_ens tmax": 1.626713364011323e-08,
+  "served: station calibration vs raw EMOS tmax": 2.8579192346001037e-08,
+  "station rain 08:30 (holdout_2026): emos vs raw_ens": 2.146468874419938e-06,
+  "chronological_2026_vs_station: emos_vs_climatology tmax": 2.910523181753888e-05,
+  "vs_station: qrnn_vs_emos tmin": 6.845744644956575e-05,
+  "vs_station: lgbm_vs_emos tmin": 0.0003315117079392138,
+  "station rain 08:30 (holdout_2026): emos vs climatology": 0.0006077234347645621,
+  "vs_station: lgbm_vs_emos tmax": 0.0009523528566077744,
+  "official vs ours (station) precip": 0.0027745466010828945,
+  "served: station calibration vs raw EMOS precip": 0.0027745466010828945,
+  "vs_station: transformer_vs_emos tmin": 0.0029838421873937815,
+  "served: station calibration vs raw EMOS tmin": 0.005942227961663882,
+  "chronological_2026_vs_station: emos_vs_raw_ens tmin": 0.0064025601620048,
+  "official vs ours (era5) tmax": 0.010257443920239417,
+  "station rain 08:30 (cv): emos vs climatology": 0.010720842231765726,
+  "official vs ours (era5) tmin": 0.025377672392892237,
+  "official vs ours (imd_gridded) precip": 0.03615535368658107,
+  "official vs ours (station) tmin": 0.06563153956955947,
+  "chronological_2026_vs_station: emos_vs_raw_ens tmax": 0.27804504710603406,
+  "station rain 08:30 (holdout_2026): emos vs lgbm": 0.31568856983564153,
+  "official vs ours (station) tmax": 0.5568739957452242,
+  "station rain 08:30 (cv): emos vs lgbm": 0.5568739957452242,
+  "vs_station: transformer_vs_emos tmax": 0.5568739957452242,
+  "vs_station: mos_vs_emos tmax": 1.0,
+  "station rain 08:30 (cv): emos vs qrnn": 1.0,
+  "station rain 08:30 (holdout_2026): emos vs qrnn": 1.0,
+  "chronological_2026_vs_station: emos_vs_climatology tmin": 1.0,
+  "station rain 08:30 (cv): emos vs transformer": 1.0,
+  "station rain 08:30 (holdout_2026): emos vs transformer": 1.0,
+  "vs_station: mos_vs_emos tmin": 1.0,
+  "vs_station: qrnn_vs_emos tmax": 1.0
+ }
+}

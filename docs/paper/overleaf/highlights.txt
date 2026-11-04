@@ -1,0 +1,7 @@
+Highlights
+
+- EMOS matched or beat neural post-processors at three IMD stations in Kerala
+- Gauge-based rain truth improved rain forecasts more than any choice of model
+- Station calibration fixed too-narrow temperature ranges (coverage 0.51 to 0.76)
+- The served forecast beat the official IMD district forecast for temperature and rain
+- Verified go/wait field-work calls stayed right on 91-95% of 'go' days

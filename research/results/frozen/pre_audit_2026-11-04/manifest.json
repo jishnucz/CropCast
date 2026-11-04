@@ -1,0 +1,64 @@
+{
+ "created_utc": "2026-11-04T11:40:24+00:00",
+ "git": {
+  "commit": "00890229207432e6c45117b14fc2153a90b66b32",
+  "working_tree_dirty": true
+ },
+ "files": [
+  {
+   "file": "experiments.json",
+   "sha256": "189f45eee1bede59ec97600109460d058a0701d52cff330f99e552d87c99a832",
+   "bytes": 139517,
+   "source": "research/results/experiments.json"
+  },
+  {
+   "file": "live_verification.json",
+   "sha256": "22e87d177bae56c8f4881b51634e00a97da7390887674f311a256911129b796c",
+   "bytes": 5045,
+   "source": "research/results/live_verification.json"
+  },
+  {
+   "file": "metrics.json",
+   "sha256": "ba1095eb435e3cd0410346ee10336de47218fefbd91abe9cbc96a9950f5febcf",
+   "bytes": 614601,
+   "source": "research/results/metrics.json"
+  },
+  {
+   "file": "paper_tables.json",
+   "sha256": "a5aa78279d6be6426a0ae959fac435b15c1d64a19cba7ce79db4a033857fde8c",
+   "bytes": 30859,
+   "source": "research/results/paper_tables.json"
+  },
+  {
+   "file": "paper_tables.md",
+   "sha256": "7576b25c83a75b4f9e2db0a65668f2efca4145f88a3464889901160e74622014",
+   "bytes": 14823,
+   "source": "research/results/paper_tables.md"
+  },
+  {
+   "file": "rain_truth.json",
+   "sha256": "a831826aedd1d41d7396e8591ae11a5ac50d7746babe493177ebec4448ec6982",
+   "bytes": 434434,
+   "source": "research/results/rain_truth.json"
+  },
+  {
+   "file": "served.json",
+   "sha256": "77afd9c713e36b5d1b96273230981747ec35331c62de4a5726fa1c66c512607a",
+   "bytes": 201477,
+   "source": "research/results/served.json"
+  },
+  {
+   "file": "station_sources.json",
+   "sha256": "5f306026688fd636133dcc9923a0eabc35d38d43e04427cc381d407b96c6ad06",
+   "bytes": 566,
+   "source": "research/results/station_sources.json"
+  },
+  {
+   "file": "tuning.json",
+   "sha256": "4934bc295e4030593c01c4def8862d95c2178edb4333792313e4873d83d10e89",
+   "bytes": 3287,
+   "source": "research/results/tuning.json"
+  }
+ ],
+ "kind": "results"
+}

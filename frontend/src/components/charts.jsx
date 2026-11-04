@@ -17,13 +17,14 @@ function niceTicks(lo, hi, n = 4) {
   return Array.from({ length: n + 1 }, (_, i) => lo + i * step);
 }
 
-/** Quantile fan chart: bands p05–p95 and p25–p75 with the median line. */
+/** Quantile fan chart: bands p05–p95 and p25–p75 with the median line; dashed = usual for the date if known. */
 export function FanChart({ days, variable, color = "#b8461b", unit = "°C", height = 180 }) {
   const pts = days.filter((d) => d.quantiles[variable]);
   if (!pts.length) return null;
   const W = 520, H = height, P = { l: 36, r: 10, t: 10, b: 24 };
-  const lo = Math.floor(Math.min(...pts.map((d) => d.quantiles[variable].p05)) - 0.5);
-  const hi = Math.ceil(Math.max(...pts.map((d) => d.quantiles[variable].p95)) + 0.5);
+  const normal = pts.every((d) => d.normal?.[variable] != null) ? pts.map((d) => d.normal[variable]) : null;
+  const lo = Math.floor(Math.min(...pts.map((d) => d.quantiles[variable].p05), ...(normal || [])) - 0.5);
+  const hi = Math.ceil(Math.max(...pts.map((d) => d.quantiles[variable].p95), ...(normal || [])) + 0.5);
   const x = scale([0, Math.max(1, pts.length - 1)], [P.l, W - P.r]);
   const y = scale([lo, hi], [H - P.b, P.t]);
   const band = (a, b) =>
@@ -39,6 +40,7 @@ export function FanChart({ days, variable, color = "#b8461b", unit = "°C", heig
       ))}
       <polygon points={band("p05", "p95")} fill={color} opacity="0.15" />
       <polygon points={band("p25", "p75")} fill={color} opacity="0.3" />
+      {normal && <polyline points={normal.map((v, i) => `${x(i)},${y(v)}`).join(" ")} fill="none" stroke={AXIS} strokeWidth="1.5" strokeDasharray="5 4" />}
       <polyline points={pts.map((d, i) => `${x(i)},${y(d.quantiles[variable].p50)}`).join(" ")} fill="none" stroke={color} strokeWidth="2.5" />
       {pts.map((d, i) => (
         <g key={d.date}>
@@ -56,7 +58,7 @@ export function RainBars({ days, height = 160 }) {
   const pts = days.filter((d) => d.quantiles.precip);
   if (!pts.length) return null;
   const W = 520, H = height, P = { l: 36, r: 10, t: 10, b: 24 };
-  const hi = Math.max(5, Math.ceil(Math.max(...pts.map((d) => d.quantiles.precip.p95))));
+  const hi = Math.max(5, Math.ceil(Math.max(...pts.map((d) => Math.max(d.quantiles.precip.p95, d.normal?.precip ?? 0)))));
   const bw = (W - P.l - P.r) / pts.length;
   const y = scale([0, hi], [H - P.b, P.t]);
   return (
@@ -75,6 +77,7 @@ export function RainBars({ days, height = 160 }) {
             <rect x={cx - bw * 0.3} y={y(q.p50)} width={bw * 0.6} height={Math.max(0, y(0) - y(q.p50))} rx="3" fill="#1f5fa8" />
             <line x1={cx} x2={cx} y1={y(q.p25)} y2={y(q.p95)} stroke="#15212c" strokeOpacity="0.55" strokeWidth="1.5" />
             <line x1={cx - 5} x2={cx + 5} y1={y(q.p95)} y2={y(q.p95)} stroke="#15212c" strokeOpacity="0.55" strokeWidth="1.5" />
+            {d.normal?.precip != null && <line x1={cx - bw * 0.42} x2={cx + bw * 0.42} y1={y(d.normal.precip)} y2={y(d.normal.precip)} stroke={AXIS} strokeWidth="1.5" strokeDasharray="4 3" />}
             <text x={cx} y={H - 6} fontSize="10" fill={AXIS} textAnchor="middle">{d.date.slice(5)}</text>
           </g>
         );

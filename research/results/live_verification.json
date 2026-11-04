@@ -1,0 +1,23 @@
+{
+ "note": "Scheduled 07:00 issues only. Temperature: IST-day forecast vs SYNOP 17:30/08:30 IST readings (approximately aligned windows, audit M 3.2); rain: 08:30-08:30 IST on both sides.",
+ "first_issue": "2026-11-03",
+ "last_issue": "2026-11-04",
+ "issue_days_logged": 2,
+ "scheduled_issue_days": 2,
+ "record_start": {
+  "Alathur": "2026-11-03",
+  "Attappadi": "2026-11-03",
+  "Chittur": "2026-11-03",
+  "Coimbatore": "2026-11-04",
+  "Kollengode": "2026-11-03",
+  "Kuzhalmannam": "2026-11-03",
+  "Malampuzha": "2026-11-03",
+  "Mannarkad": "2026-11-03",
+  "Nenmara": "2026-11-03",
+  "Ottapalam": "2026-11-03",
+  "Palakkad": "2026-11-03",
+  "Pattambi": "2026-11-03",
+  "Thrissur": "2026-11-04",
+  "Thrithala": "2026-11-03"
+ }
+}

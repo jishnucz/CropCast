@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Info, AlertTriangle } from "lucide-react";
 import { LineChart, Legend, ReliabilityChart } from "./charts";
 import { getJSON } from "../api";
+import PlainAccuracy from "./PlainAccuracy";
 
 const METHODS = {
   climatology: ["Climatology, 1991–2020", "#9aa6b2"], raw_gfs: ["GFS, uncorrected", "#c08a1e"], raw_ecmwf: ["ECMWF, uncorrected", "#5b7fa6"],
@@ -13,7 +14,7 @@ const METHODS = {
 const TRAINED = ["mos", "lgbm", "qrnn", "transformer"];
 const VAR = { tmax: "Daytime high", tmin: "Night low", precip: "Rainfall" };
 const EVENT = { heavy_rain_64: "Rain 64.5 mm+", rain_35: "Rain 35.5 mm+", heat_35: "Heat 35 °C+", heat_36: "Heat 36 °C+", dry_day: "Dry day" };
-const STAGE = { Germination: "Germination", Vegetative: "Vegetative", Flowering: "Flowering", GrainFilling: "Grain filling", Maturity: "Maturity" };
+const STAGE = { Germination: "Germination", Vegetative: "Vegetative", Panicle: "Panicle initiation to booting", Flowering: "Flowering", GrainFilling: "Grain filling", Maturity: "Maturity" };
 
 const f2 = (x) => (x == null || Number.isNaN(x) ? "–" : x.toFixed(2));
 const pct = (x) => (x == null || Number.isNaN(x) ? "–" : `${(x * 100).toFixed(1)}%`);
@@ -51,7 +52,8 @@ function Experiments() {
                 const v = r.methods[m]; const used = (x.deployed_event_models[h] || "qrnn_quantiles") === m;
                 return <span style={used ? { fontWeight: 700, color: "var(--rain)" } : undefined}>{f2(v?.bss_vs_clim)} ({f2(v?.auc)})</span>; })] }; })} />
           <div className="panel-foot muted">
-            {hz.map((h) => { const m = x.deployed_event_models[h]; if (!m) return null; const s = x.hazard_significance[h][`${m}_vs_qrnn_quantiles`];
+            {hz.map((h) => { const m = x.deployed_event_models[h]; const s = m && x.hazard_significance?.[h]?.[`${m}_vs_qrnn_quantiles`];
+              if (!s) return m ? <div key={h}>{EVENT[h]}: {DIRECT[m] || m} (highest Brier skill in cross-validation).</div> : null;
               return <div key={h}>{EVENT[h]}: {DIRECT[m]} lowers the Brier score by {f2(-s.mean_diff * 1000)} ×10⁻³ against QRNN quantiles (95% interval {f2(-s.ci95[1] * 1000)} to {f2(-s.ci95[0] * 1000)}, Diebold–Mariano p {pval(s.dm_p)}).</div>; })}
           </div>
         </div>
@@ -64,6 +66,27 @@ function Experiments() {
         </div>
       </Section>
     </>
+  );
+}
+
+/** ERA5-trained vs IMD-gauge-trained rain models (research/rain_truth.py). */
+function RainTruth() {
+  const [r, setR] = useState(null);
+  useEffect(() => { getJSON("/api/research/rain-truth").then(setR).catch(() => setR(false)); }, []);
+  if (!r) return null;
+  const refs = [["station", "Station gauge"], ["imd", "IMD gauge grid"], ["era5", "ERA5"]];
+  const ms = ["mos", "lgbm", "qrnn", "transformer"].filter((m) => r.verified_against.imd.scores[`${m}_era5`]);
+  return (
+    <Section title="Which rain should the model learn from?" note={`Each method trained twice with the same cross-validation (${r.period[0]} to ${r.period[1]}): once on ERA5 rain, once on IMD rain-gauge data, then scored against each reference. CRPS, lower is better; p = Diebold–Mariano test against the station.`}>
+      <div className="panel">
+        <Table head={["Method", ...refs.map(([, n]) => `${n}: ERA5-trained → gauge-trained`), "p (station)"]} right={[1, 2, 3, 4]}
+          rows={ms.map((m) => ({ best: false, cells: [name(m), ...refs.map(([k]) => {
+            const s = r.verified_against[k].scores, a = s[`${m}_era5`]?.crps, b = s[`${m}_imd`]?.crps;
+            return <span style={b < a ? { fontWeight: 700 } : undefined}>{f2(a)} → {f2(b)}</span>;
+          }), pval(r.verified_against.station.imd_trained_vs_era5_trained?.[m]?.dm_p)] }))} />
+        <div className="panel-foot muted">Each model is best at whatever it learned from. Against real rain (the station and IMD gauges) the gauge-trained models do better, so the app's rain forecast learns from IMD gauges.</div>
+      </div>
+    </Section>
   );
 }
 
@@ -88,12 +111,15 @@ export default function AnalysisResearch() {
   if (!res) return <>{head}<div className="msg msg-plain">Loading results…</div></>;
   if (!res.best_method) return <>{head}<div className="msg msg-warn"><Info size={16} />The full evaluation is still running. This page fills in when it finishes and the models are redeployed.</div></>;
 
-  const d = res.data, best = res.best_method;
+  const d = res.data, best = { ...res.best_method, ...(res.in_use || {}) };
+  const rainOnGauges = res.rain_target && res.rain_target !== "ERA5";
   const methodsIn = (o) => Object.keys(METHODS).filter((m) => o?.[m]);
 
   return (
     <>
       {head}
+      <PlainAccuracy res={res} />
+      <h2 style={{ marginTop: 24 }}>Details for researchers</h2>
       <p className="prose">
         Every method was tested on {d.rows.toLocaleString()} past forecasts for {d.locations} locations, {d.start} to {d.end}, {d.leads[0]} to {d.leads[d.leads.length - 1]} days ahead,
         always on months it had not been trained on ({d.cv}). CRPS is the average forecast error, counting the whole forecast range (°C or mm, lower is better).
@@ -116,7 +142,9 @@ export default function AnalysisResearch() {
       {Object.entries(res.scores).map(([v, ms]) => {
         const shown = ["climatology", "raw_ens", "raw_ecmwf", ...TRAINED].filter((m) => ms[m]);
         return (
-          <Section key={v} title={VAR[v]} note="Error by lead time (CRPS, lower is better) and overall scores. The highlighted row is the method the app uses.">
+          <Section key={v} title={VAR[v]} note={v === "precip" && rainOnGauges
+            ? "Scored against ERA5. The highlighted method is the one the app uses, but the app's copy learns from IMD rain gauges, not ERA5 (see 'Which rain should the model learn from?')."
+            : "Error by lead time (CRPS, lower is better) and overall scores. The highlighted row is the method the app uses."}>
             <div className="grid-2">
               <div className="panel"><div className="panel-body">
                 <LineChart xLabel="days ahead" yLabel="CRPS" series={shown.map((m) => ({ label: name(m), color: color(m), width: m === best[v] ? 3 : 1.4,
@@ -133,15 +161,25 @@ export default function AnalysisResearch() {
         );
       })}
 
-      {res.vs_imd && (
-        <Section title="Checked against IMD rain gauges" note={`Models learned from ERA5 reanalysis. Here the same forecasts are scored against IMD's gauge-based rainfall grid for ${res.vs_imd.period?.[0]} to ${res.vs_imd.period?.[1]}.`}>
+      {/* Rain against IMD's gridded rain and the gauges is in <RainTruth /> below, on the gauges' 08:30-08:30 window. The
+          calendar-day forecasts in metrics.json are not compared with 24 h totals to 08:30 IST (audit Q, risk 7). */}
+
+      {res.vs_station && (
+        <Section title="Checked against three IMD weather stations" note={`IMD's synoptic stations at Palakkad, Thrissur and Coimbatore measure real temperature, independent of ERA5. ${res.vs_station.period?.[0]} to ${res.vs_station.period?.[1]}, about ${res.vs_station.n_days?.tmax} days. Skill against ERA5's 1991–2020 average at each station point; mean absolute error of the most likely value in brackets. Rain is compared on the gauges' own 08:30–08:30 window in the next section.`}>
           <div className="panel">
-            <Table head={["Method", "CRPS", "Skill", "MAE", "Bias", "Rain 35.5 mm+ Brier skill", "ROC AUC"]} right={[1, 2, 3, 4, 5, 6]}
-              rows={methodsIn(res.vs_imd.scores.precip).map((m) => { const s = res.vs_imd.scores.precip[m], e = res.vs_imd.events?.rain_35?.methods?.[m];
-                return { best: m === best.precip, cells: [name(m), f2(s.crps), pct(s.crpss_vs_clim), f2(s.mae), f2(s.bias), f2(e?.bss_vs_clim), f2(e?.auc)] }; })} />
+            <Table head={["Method", ...["tmax", "tmin"].map((v) => VAR[v])]} right={[1, 2]}
+              rows={["raw_ens", ...TRAINED].filter((m) => res.vs_station.scores.tmax?.[m]).map((m) => ({ best: false,
+                cells: [name(m), ...["tmax", "tmin"].map((v) => { const s = res.vs_station.scores[v]?.[m];
+                  return <span style={best[v] === m ? { fontWeight: 700, color: "var(--rain)" } : undefined}>{pct(s?.crpss_vs_clim)} ({f2(s?.mae)})</span>; })] }))} />
+            <div className="panel-foot muted">
+              ERA5 against these stations: daytime high r = {f2(res.vs_station.era5_vs_station?.tmax?.r)}, night low r = {f2(res.vs_station.era5_vs_station?.tmin?.r)},
+              rainfall r = {f2(res.vs_station.era5_vs_station?.precip?.r)} (ERA5 rain {f2(-res.vs_station.era5_vs_station?.precip?.bias)} mm/day drier). Blue: method the app uses.
+            </div>
           </div>
         </Section>
       )}
+
+      <RainTruth />
 
       <Section title="Are the hazard warnings reliable?" note="Brier skill against the long-term average (higher is better), ROC AUC in brackets. In the diagrams, a reliable warning sits on the dashed line.">
         <div className="panel">
@@ -184,7 +222,7 @@ export default function AnalysisResearch() {
         </div>
       </Section>
 
-      <Section title="Other checks" note="Scores against NASA POWER instead of ERA5, and a strict test that trains on 2025 only and forecasts 2026.">
+      <Section title="Other checks" note="Scores against NASA POWER instead of ERA5, and a strict test that trains on data before 2026 and forecasts 2026.">
         <div className="grid-2">
           {res.scores_vs_nasa_power && (
             <div className="panel"><div className="panel-head"><h3>Against NASA POWER (CRPS)</h3></div>
@@ -192,7 +230,7 @@ export default function AnalysisResearch() {
                 rows={["climatology", "raw_ens", ...TRAINED].map((m) => ({ best: false, cells: [name(m), ...Object.values(res.scores_vs_nasa_power).map((x) => f2(x[m]?.crps))] }))} /></div>
           )}
           {res.chronological_2026 && (
-            <div className="panel"><div className="panel-head"><h3>Trained on 2025, tested on 2026 (skill)</h3></div>
+            <div className="panel"><div className="panel-head"><h3>Trained before 2026, tested on 2026 (skill)</h3></div>
               <Table head={["Method", ...Object.keys(res.chronological_2026).map((v) => VAR[v])]} right={[1, 2, 3]}
                 rows={["raw_ens", ...TRAINED].map((m) => ({ best: false, cells: [name(m), ...Object.values(res.chronological_2026).map((x) => pct(x[m]?.crpss_vs_clim))] }))} /></div>
           )}

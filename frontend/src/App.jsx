@@ -10,6 +10,8 @@ function App() {
   const [showLanding, setShowLanding] = useState(true);
   const [showAuth, setShowAuth] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  // farmers can use the forecast without an account; the profile lives on the device either way
+  const [guest, setGuest] = useState(() => { try { return localStorage.getItem("cc_guest") === "1"; } catch { return false; } });
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -29,8 +31,15 @@ function App() {
         localStorage.removeItem("palakkad_user");
       }
     }
+    if (guest) setShowLanding(false);
     setIsLoading(false);
-  }, []);
+  }, [guest]);
+
+  const handleOpen = () => {
+    try { localStorage.setItem("cc_guest", "1"); } catch { /* storage blocked; guest for this session */ }
+    setGuest(true);
+    setShowLanding(false);
+  };
 
   const handleGetStarted = () => {
     setShowLanding(false);
@@ -48,8 +57,12 @@ function App() {
   const handleLogout = () => {
     localStorage.removeItem("palakkad_token");
     localStorage.removeItem("palakkad_user");
+    localStorage.removeItem("cc_guest");
+    // a shared phone: the next person must not see this farmer's chats, profile (name, phone) or field
+    ["cc_chat", "cc_profile", "cc_field", "cc_last_forecast", "cc_page", "cc_diary"].forEach((k) => localStorage.removeItem(k));
     setUser(null);
     setIsAuthenticated(false);
+    setGuest(false);
     setShowLanding(true); // Show landing page again after logout
     setShowAuth(false);
   };
@@ -65,17 +78,17 @@ function App() {
       {showSplash && <SplashScreenAgriFlyer onComplete={() => { try { sessionStorage.setItem("cc_splash", "1"); } catch { /* ignore */ } setShowSplash(false); }} />}
       
       {/* Landing Page - shown after splash for non-authenticated users */}
-      {!showSplash && !isAuthenticated && showLanding && (
-        <LandingPage onGetStarted={handleGetStarted} />
+      {!showSplash && !isAuthenticated && !guest && showLanding && (
+        <LandingPage onGetStarted={handleGetStarted} onOpen={handleOpen} />
       )}
       
       {/* Auth - shown when user clicks Get Started */}
-      {!showSplash && !isAuthenticated && showAuth && (
+      {!showSplash && !isAuthenticated && !guest && showAuth && (
         <Auth onLogin={handleLogin} onBack={() => { setShowAuth(false); setShowLanding(true); }} />
       )}
       
       {/* Dashboard - shown after successful login */}
-      {!showSplash && isAuthenticated && (
+      {!showSplash && (isAuthenticated || guest) && (
         <Dashboard user={user} onLogout={handleLogout} />
       )}
     </>

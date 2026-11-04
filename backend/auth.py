@@ -5,7 +5,9 @@ Falls back to in-memory storage if MongoDB is unavailable
 """
 
 from pymongo import MongoClient
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
+import threading
+import time
 import bcrypt
 from datetime import datetime, timedelta
 import jwt
@@ -19,6 +21,8 @@ DB_NAME = "palakkad_dss"
 
 # JWT settings
 SECRET_KEY = os.getenv("JWT_SECRET") or secrets.token_hex(32)  # without JWT_SECRET, tokens reset on restart
+if not os.getenv("JWT_SECRET"):
+    print("JWT_SECRET is not set: sign-ins end whenever the server restarts. Set it for deployment.")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_HOURS = 24
 
@@ -62,7 +66,8 @@ def is_mongo_available() -> bool:
     except Exception as e:
         _mongo_available = False
         print(f"⚠️ MongoDB unavailable, using in-memory storage: {e}")
-        _ensure_demo_user()
+        if os.getenv("CROPCAST_DEMO") == "1":  # a known password must never exist on a deployed server
+            _ensure_demo_user()
     
     return _mongo_available
 
@@ -81,9 +86,9 @@ def get_db():
 
 
 class UserRegister(BaseModel):
-    name: str
-    email: str
-    password: str
+    name: str = Field(min_length=1, max_length=80)
+    email: str = Field(min_length=3, max_length=120, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    password: str = Field(min_length=8, max_length=128)
 
 
 class UserLogin(BaseModel):
@@ -160,10 +165,35 @@ def register_user(user: UserRegister) -> dict:
     }
 
 
+_failed, _failed_lock = {}, threading.Lock()
+MAX_FAILED, FAILED_WINDOW_S = 10, 900  # 10 wrong passwords per account in 15 minutes, then wait
+
+
+def _throttle(email, failed=False):
+    """Slow down password guessing: refuse logins for an account after MAX_FAILED recent failures."""
+    now = time.time()
+    with _failed_lock:
+        recent = [t for t in _failed.get(email, []) if now - t < FAILED_WINDOW_S]
+        if failed:
+            recent.append(now)
+        _failed[email] = recent
+        return len(recent) >= MAX_FAILED
+
+
 def login_user(credentials: UserLogin) -> dict:
     """Authenticate a user and return token"""
     db = get_db()
     email = credentials.email.lower().strip()
+    if _throttle(email):
+        raise PermissionError("Too many wrong passwords; try again in 15 minutes.")
+    try:
+        return _login(credentials, db, email)
+    except ValueError:
+        _throttle(email, failed=True)
+        raise
+
+
+def _login(credentials, db, email):
     
     # Use in-memory storage if MongoDB unavailable
     if db is None:

@@ -1,0 +1,17 @@
+{
+  "tmax": {
+    "sample_crps": 0.6138917582060162,
+    "stored_crps": 0.727933700167735,
+    "model_type": "NeuralPostprocessor"
+  },
+  "tmin": {
+    "sample_crps": 0.3842118945322539,
+    "stored_crps": 0.4241236006731386,
+    "model_type": "NeuralPostprocessor"
+  },
+  "precip": {
+    "sample_crps": 2.3489065834283833,
+    "stored_crps": 3.1210293004865304,
+    "model_type": "NeuralPostprocessor"
+  }
+}

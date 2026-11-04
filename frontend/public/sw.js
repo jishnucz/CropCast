@@ -2,7 +2,7 @@
  * CropCast service worker: caches the app shell so it opens without a connection.
  */
 
-const CACHE_NAME = 'cropcast-v2';
+const CACHE_NAME = 'cropcast-v4';
 const OFFLINE_URL = '/offline.html';
 
 // Files to cache for offline use
@@ -56,7 +56,21 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   
-  // For other requests, try cache first, then network
+  // Pages: network first, so a new version reaches farmers at once; the cached copy only when offline
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          return response;
+        })
+        .catch(() => caches.match(event.request).then((hit) => hit || caches.match(OFFLINE_URL)))
+    );
+    return;
+  }
+
+  // Scripts, styles, images (file names change with each build): cache first, then network
   event.respondWith(
     caches.match(event.request)
       .then((cachedResponse) => {
@@ -90,41 +104,20 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
-// Background sync for when connection returns
-self.addEventListener('sync', (event) => {
-  if (event.tag === 'sync-data') {
-    event.waitUntil(syncData());
-  }
-});
-
-async function syncData() {
-  // Sync any offline data when connection returns
-  console.log('[SW] Syncing offline data...');
-}
-
-// Push notifications for alerts
+// Morning alerts (Web Push, backend/push.py): show what the server sends; tapping it opens or focuses the app
 self.addEventListener('push', (event) => {
-  const data = event.data?.json() || {};
-  const title = data.title || 'CropCast alert';
-  const options = {
-    body: data.body || 'A new weather hazard alert is available',
-    icon: '/icon.svg',
-    badge: '/icon.svg',
-    vibrate: [200, 100, 200],
-    data: data.url || '/'
-  };
-  
-  event.waitUntil(
-    self.registration.showNotification(title, options)
-  );
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch (e) { d = { body: event.data ? event.data.text() : '' }; }
+  event.waitUntil(self.registration.showNotification(d.title || 'CropCast', {
+    body: d.body || '', icon: '/icon.svg', badge: '/icon.svg', data: { url: d.url || '/' },
+  }));
 });
 
-// Handle notification clicks
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  event.waitUntil(
-    clients.openWindow(event.notification.data || '/')
-  );
+  const url = (event.notification.data && event.notification.data.url) || '/';
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    for (const c of list) { if ('focus' in c) return c.focus(); }
+    return self.clients.openWindow(url);
+  }));
 });
-
-console.log('[SW] Service Worker loaded');

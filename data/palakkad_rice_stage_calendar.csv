@@ -1,11 +1,19 @@
-crop_id,season,stage_id,stage_name,start_day,end_day,duration_days,sensitivity_level,critical_variable
-C01,Virippu,S1,Germination,1,15,15,Medium,SoilMoisture
-C01,Virippu,S2,Vegetative,16,50,35,Low,Temperature
-C01,Virippu,S3,Flowering,51,75,25,High,Temperature
-C01,Virippu,S4,GrainFilling,76,100,25,High,SoilMoisture
-C01,Virippu,S5,Maturity,101,110,10,Low,Rainfall
-C01,Mundakan,S1,Germination,1,15,15,Medium,SoilMoisture
-C01,Mundakan,S2,Vegetative,16,50,35,Low,Temperature
-C01,Mundakan,S3,Flowering,51,75,25,High,Temperature
-C01,Mundakan,S4,GrainFilling,76,100,25,High,SoilMoisture
-C01,Mundakan,S5,Maturity,101,110,10,Low,Rainfall
+crop_id,season,stage_id,stage_name,start_day,end_day,duration_days,sensitivity_level,critical_variable,source
+C01,Virippu,S1,Germination,1,20,20,Medium,SoilMoisture,"Days from sowing for a 110-day variety. Nursery and establishment (transplanting at 18-25 days, KAU PoP 2016)"
+C01,Virippu,S2,Vegetative,21,45,25,Low,Temperature,"Tillering; absorbs the difference for longer or shorter varieties (IRRI: the reproductive ~35 d and ripening ~30 d phases are nearly constant)"
+C01,Virippu,S3,Panicle,46,74,29,High,SoilMoisture,"Panicle initiation to booting (~35 d before heading); water stress here cuts grain number"
+C01,Virippu,S4,Flowering,75,85,11,High,Temperature,"Heading and anthesis, about 30 days before maturity; spikelet sterility above ~35 C"
+C01,Virippu,S5,GrainFilling,86,102,17,Medium,SoilMoisture,"Milk and dough"
+C01,Virippu,S6,Maturity,103,110,8,Low,Rainfall,"Ripening; drain 10-15 days before harvest (KAU PoP 2016)"
+C01,Mundakan,S1,Germination,1,20,20,Medium,SoilMoisture,"As Virippu"
+C01,Mundakan,S2,Vegetative,21,45,25,Low,Temperature,"As Virippu"
+C01,Mundakan,S3,Panicle,46,74,29,High,SoilMoisture,"As Virippu"
+C01,Mundakan,S4,Flowering,75,85,11,High,Temperature,"As Virippu"
+C01,Mundakan,S5,GrainFilling,86,102,17,Medium,SoilMoisture,"As Virippu"
+C01,Mundakan,S6,Maturity,103,110,8,Low,Rainfall,"As Virippu"
+C01,Puncha,S1,Germination,1,20,20,Medium,SoilMoisture,"As Virippu; Puncha is the irrigated third crop (Dec-Mar)"
+C01,Puncha,S2,Vegetative,21,45,25,Low,Temperature,"As Virippu"
+C01,Puncha,S3,Panicle,46,74,29,High,SoilMoisture,"As Virippu"
+C01,Puncha,S4,Flowering,75,85,11,High,Temperature,"As Virippu; Puncha flowers in the hottest months, so heat matters most"
+C01,Puncha,S5,GrainFilling,86,102,17,Medium,SoilMoisture,"As Virippu"
+C01,Puncha,S6,Maturity,103,110,8,Low,Rainfall,"As Virippu"

@@ -2,6 +2,7 @@ location,latitude,longitude,elevation_m
 Alathur,10.567,76.55,85.0
 Attappadi,11.1,76.55,1317.0
 Chittur,10.698,76.748,128.0
+Coimbatore,11.031,77.044,395.0
 Kollengode,10.592,76.688,103.0
 Kuzhalmannam,10.883,76.6,640.0
 Malampuzha,10.817,76.683,105.0
@@ -10,4 +11,5 @@ Nenmara,10.592,76.834,206.0
 Ottapalam,10.775,76.378,51.0
 Palakkad,10.776,76.655,88.0
 Pattambi,10.811,76.2,56.0
+Thrissur,10.517,76.217,15.0
 Thrithala,10.883,76.367,67.0

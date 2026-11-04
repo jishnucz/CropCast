@@ -1,5 +1,6 @@
 """Scoring functions. Forecasts are arrays of quantiles, shape (n, len(levels))."""
 import numpy as np
+import pandas as pd
 from scipy import stats
 
 
@@ -48,6 +49,20 @@ def relative_economic_value(p, o, clim_rate, ratios):
                 best = max(best, (e_clim - e_fc) / (e_clim - e_perf))
         out.append(best)
     return np.array(out)
+
+
+def bss_ci(p, p_ref, o, dates, block=7, n=1000, seed=0):
+    """95% CI of the Brier skill score 1 - BS(p)/BS(p_ref), resampling whole days in 7-day blocks (cases on the same
+    day, at nearby locations and leads, are not independent). Rare events give wide intervals, as they should."""
+    se, sr = pd.Series((p - o) ** 2), pd.Series((p_ref - o) ** 2)
+    a, b = se.groupby(dates).sum().values, sr.groupby(dates).sum().values
+    rng = np.random.default_rng(seed)
+    nb = int(np.ceil(len(a) / block))
+    starts = rng.integers(0, max(1, len(a) - block + 1), size=(n, nb))
+    idx = (starts[:, :, None] + np.arange(block)[None, None, :]).reshape(n, -1)[:, :len(a)]
+    num, den = a[idx].sum(axis=1), b[idx].sum(axis=1)
+    bss = 1 - num[den > 0] / den[den > 0]
+    return [float(x) for x in np.percentile(bss, [2.5, 97.5])] if len(bss) else [float("nan")] * 2
 
 
 def block_bootstrap_ci(d, block=7, n=2000, seed=0):

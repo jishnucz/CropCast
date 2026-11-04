@@ -1,0 +1,78 @@
+{
+  "dataset_hashes": {
+    "pairs": {
+      "path": "research/data/pairs.csv.gz",
+      "md5": "957ba9ef2e6dc9fbb3de7a0d77880500",
+      "size": 964702
+    },
+    "climatology": {
+      "path": "research/data/climatology.csv.gz",
+      "md5": "cb1ee1bc9d7c2ea3329306cc5418812d",
+      "size": 306509
+    }
+  },
+  "model_hashes": {
+    "events": "1b000df4cc6082464f4762f39782f8ef",
+    "precip": "794b677eca0baa0d0b32b5f7201c686d",
+    "tmax": "1b2be7a933bec33ac9acabf473b6708b",
+    "tmin": "0172648f623b2fb34f53a86909b69167",
+    "meta": "83d4fefc880c383650bb0cd6c775384b"
+  },
+  "pairs_shape": [
+    47148,
+    26
+  ],
+  "date_range": [
+    "2025-01-01",
+    "2026-10-22"
+  ],
+  "locations": [
+    "Alathur",
+    "Attappadi",
+    "Chittur",
+    "Kollengode",
+    "Kuzhalmannam",
+    "Malampuzha",
+    "Mannarkad",
+    "Nenmara",
+    "Ottapalam",
+    "Palakkad",
+    "Pattambi",
+    "Thrithala"
+  ],
+  "leads": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "rows_per_location": 3929,
+  "claimed_rows": 47148,
+  "actual_rows": 47148,
+  "rows_match": true,
+  "shared_era5_cells": {
+    "(10.5, 76.75)": [
+      "Kollengode",
+      "Nenmara"
+    ],
+    "(11.0, 76.5)": [
+      "Kuzhalmannam",
+      "Attappadi",
+      "Mannarkad"
+    ],
+    "(10.75, 76.75)": [
+      "Chittur",
+      "Palakkad",
+      "Malampuzha"
+    ]
+  },
+  "software_versions": {
+    "python": "3.13.1",
+    "lightgbm": "4.6.0",
+    "torch": "2.12.0+cpu",
+    "numpy": "2.4.2",
+    "pandas": "3.0.1"
+  }
+}

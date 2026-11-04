@@ -1,5 +1,5 @@
-import { createContext, useContext, useState } from "react";
-import { translate, LOCALE, SPEECH_LANG } from "./i18n";
+import { createContext, useContext, useEffect, useState } from "react";
+import { translate, LOCALE, SPEECH_LANG, placeName } from "./i18n";
 
 const LanguageContext = createContext(null);
 
@@ -9,14 +9,16 @@ function initial() {
 
 export const LanguageProvider = ({ children }) => {
   const [language, setLang] = useState(initial);
+  useEffect(() => { document.documentElement.lang = language; }, [language]); // fonts and screen readers follow it
   const setLanguage = (l) => {
     setLang(l);
     document.documentElement.lang = l;
     try { localStorage.setItem("cc_lang", l); } catch { /* storage unavailable; keep for this session */ }
   };
   const t = (key, vars) => translate(language, key, vars);
+  const place = (name) => placeName(name, language);
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t, locale: LOCALE[language], speechLang: SPEECH_LANG[language] }}>
+    <LanguageContext.Provider value={{ language, setLanguage, t, place, locale: LOCALE[language], speechLang: SPEECH_LANG[language] }}>
       {children}
     </LanguageContext.Provider>
   );

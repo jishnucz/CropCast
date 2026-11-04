@@ -1,0 +1,147 @@
+{
+ "file": "backend\\live_log.jsonl",
+ "lines": 3300,
+ "torn_lines": 1,
+ "bytes": 28612098,
+ "mean_bytes_per_line": 8670,
+ "lines_by_source": {
+  "<no source field>": 1651,
+  "app": 1608,
+  "scheduled": 38,
+  "push": 2
+ },
+ "lines_by_issued_day_and_source": {
+  "2026-10-29": {
+   "<no source field>": 858
+  },
+  "2026-10-30": {
+   "<no source field>": 475
+  },
+  "2026-11-02": {
+   "<no source field>": 15
+  },
+  "2026-11-03": {
+   "<no source field>": 303,
+   "app": 181,
+   "scheduled": 12
+  },
+  "2026-11-04": {
+   "app": 1427,
+   "scheduled": 26,
+   "push": 2
+  }
+ },
+ "distinct_locations_by_issued_day_and_source": {
+  "2026-10-29|<no source field>": 12,
+  "2026-10-30|<no source field>": 12,
+  "2026-11-02|<no source field>": 12,
+  "2026-11-03|<no source field>": 12,
+  "2026-11-03|app": 12,
+  "2026-11-03|scheduled": 12,
+  "2026-11-04|app": 14,
+  "2026-11-04|push": 1,
+  "2026-11-04|scheduled": 14
+ },
+ "scheduled_runs_in_file_order": [
+  {
+   "issued": "2026-11-03",
+   "first_line": 1665,
+   "last_line": 1676,
+   "n_locations": 12
+  },
+  {
+   "issued": "2026-11-04",
+   "first_line": 1908,
+   "last_line": 1919,
+   "n_locations": 12
+  },
+  {
+   "issued": "2026-11-04",
+   "first_line": 2139,
+   "last_line": 2152,
+   "n_locations": 14
+  }
+ ],
+ "top_level_keys": {
+  "location": 3299,
+  "issued": 3299,
+  "days": 3299,
+  "source": 1648,
+  "methods": 1648,
+  "trained_through": 1648
+ },
+ "day_level_keys": {
+  "date": 19708,
+  "lead": 19708,
+  "raw": 19708,
+  "quantiles": 19708,
+  "hazards": 19708,
+  "rice_stage": 19708,
+  "advice": 19708,
+  "focus_hazard": 12706,
+  "normal": 12706,
+  "work": 12706,
+  "advice_ml": 10792,
+  "rh": 10792,
+  "q19": 9802,
+  "wx": 9034,
+  "models_missing": 5958
+ },
+ "identifying_or_coordinate_keys_found": {},
+ "model_versions_by_issued_day": {
+  "2026-10-29": [
+   [
+    "null",
+    null
+   ]
+  ],
+  "2026-10-30": [
+   [
+    "null",
+    null
+   ]
+  ],
+  "2026-11-02": [
+   [
+    "null",
+    null
+   ]
+  ],
+  "2026-11-03": [
+   [
+    "null",
+    null
+   ],
+   [
+    "{\"precip\": \"qrnn\", \"tmax\": \"qrnn\", \"tmin\": \"qrnn\"}",
+    "2026-10-24"
+   ]
+  ],
+  "2026-11-04": [
+   [
+    "{\"precip\": \"emos\", \"tmax\": \"emos\", \"tmin\": \"emos\"}",
+    "2026-10-28"
+   ],
+   [
+    "{\"precip\": \"qrnn\", \"tmax\": \"qrnn\", \"tmin\": \"qrnn\"}",
+    "2026-10-24"
+   ],
+   [
+    "{\"precip\": \"transformer\", \"tmax\": \"qrnn\", \"tmin\": \"qrnn\"}",
+    "2026-10-28"
+   ]
+  ]
+ },
+ "day_records_by_lead": {
+  "1": 3299,
+  "2": 3299,
+  "3": 3299,
+  "4": 3299,
+  "5": 3299,
+  "6": 3213
+ },
+ "day_records_with_q19": {
+  "False": 9906,
+  "True": 9802
+ }
+}

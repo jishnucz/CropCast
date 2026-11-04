@@ -1,0 +1,208 @@
+{
+ "first_issue": "2026-10-29",
+ "last_issue": "2026-11-04",
+ "issue_days_logged": 5,
+ "scheduled_issue_days": 2,
+ "vs_station": {
+  "n": 27,
+  "n_issue_days": 3,
+  "by_var": {
+   "precip": {
+    "n": 7,
+    "mae_postprocessed": 2.7593645964626368,
+    "mae_raw_mean": 3.7952380952380955,
+    "coverage90": 0.8571428571428571,
+    "by_lead": {
+     "1": {
+      "n": 2,
+      "mae_postprocessed": 2.811459957798485,
+      "mae_raw_mean": 2.5
+     },
+     "2": {
+      "n": 2,
+      "mae_postprocessed": 2.7564297778401072,
+      "mae_raw_mean": 4.9
+     },
+     "3": {
+      "n": 2,
+      "mae_postprocessed": 1.3297354693780445,
+      "mae_raw_mean": 2.1000000000000005
+     },
+     "4": {
+      "n": 1,
+      "mae_postprocessed": 5.5203017652051845,
+      "mae_raw_mean": 7.566666666666667
+     }
+    }
+   },
+   "tmax": {
+    "n": 10,
+    "mae_postprocessed": 1.3886196579464982,
+    "mae_raw_mean": 1.3500000000000003,
+    "coverage90": 0.6,
+    "by_lead": {
+     "1": {
+      "n": 3,
+      "mae_postprocessed": 1.5877476789372633,
+      "mae_raw_mean": 1.6333333333333304
+     },
+     "2": {
+      "n": 2,
+      "mae_postprocessed": 0.7646811739709705,
+      "mae_raw_mean": 0.45000000000000284
+     },
+     "3": {
+      "n": 2,
+      "mae_postprocessed": 0.9666432093471684,
+      "mae_raw_mean": 0.8500000000000032
+     },
+     "4": {
+      "n": 2,
+      "mae_postprocessed": 1.5305091975485627,
+      "mae_raw_mean": 1.8000000000000007
+     },
+     "5": {
+      "n": 1,
+      "mae_postprocessed": 2.5992863809197893,
+      "mae_raw_mean": 2.3999999999999986
+     }
+    }
+   },
+   "tmin": {
+    "n": 10,
+    "mae_postprocessed": 0.5822002547825835,
+    "mae_raw_mean": 0.7600000000000001,
+    "coverage90": 0.8,
+    "by_lead": {
+     "1": {
+      "n": 3,
+      "mae_postprocessed": 0.8180224118618303,
+      "mae_raw_mean": 0.44444444444444525
+     },
+     "2": {
+      "n": 2,
+      "mae_postprocessed": 0.833922072927658,
+      "mae_raw_mean": 0.8833333333333346
+     },
+     "3": {
+      "n": 2,
+      "mae_postprocessed": 0.28929748155761636,
+      "mae_raw_mean": 1.0833333333333321
+     },
+     "4": {
+      "n": 2,
+      "mae_postprocessed": 0.41179303833294334,
+      "mae_raw_mean": 0.9499999999999993
+     },
+     "5": {
+      "n": 1,
+      "mae_postprocessed": 0.2979101266039095,
+      "mae_raw_mean": 0.43333333333333357
+     }
+    }
+   }
+  },
+  "by_station": {
+   "Palakkad": {
+    "n": 27,
+    "n_issue_days": 3,
+    "by_var": {
+     "precip": {
+      "n": 7,
+      "mae_postprocessed": 2.7593645964626368,
+      "mae_raw_mean": 3.7952380952380955,
+      "coverage90": 0.8571428571428571,
+      "by_lead": {
+       "1": {
+        "n": 2,
+        "mae_postprocessed": 2.811459957798485,
+        "mae_raw_mean": 2.5
+       },
+       "2": {
+        "n": 2,
+        "mae_postprocessed": 2.7564297778401072,
+        "mae_raw_mean": 4.9
+       },
+       "3": {
+        "n": 2,
+        "mae_postprocessed": 1.3297354693780445,
+        "mae_raw_mean": 2.1000000000000005
+       },
+       "4": {
+        "n": 1,
+        "mae_postprocessed": 5.5203017652051845,
+        "mae_raw_mean": 7.566666666666667
+       }
+      }
+     },
+     "tmax": {
+      "n": 10,
+      "mae_postprocessed": 1.3886196579464982,
+      "mae_raw_mean": 1.3500000000000003,
+      "coverage90": 0.6,
+      "by_lead": {
+       "1": {
+        "n": 3,
+        "mae_postprocessed": 1.5877476789372633,
+        "mae_raw_mean": 1.6333333333333304
+       },
+       "2": {
+        "n": 2,
+        "mae_postprocessed": 0.7646811739709705,
+        "mae_raw_mean": 0.45000000000000284
+       },
+       "3": {
+        "n": 2,
+        "mae_postprocessed": 0.9666432093471684,
+        "mae_raw_mean": 0.8500000000000032
+       },
+       "4": {
+        "n": 2,
+        "mae_postprocessed": 1.5305091975485627,
+        "mae_raw_mean": 1.8000000000000007
+       },
+       "5": {
+        "n": 1,
+        "mae_postprocessed": 2.5992863809197893,
+        "mae_raw_mean": 2.3999999999999986
+       }
+      }
+     },
+     "tmin": {
+      "n": 10,
+      "mae_postprocessed": 0.5822002547825835,
+      "mae_raw_mean": 0.7600000000000001,
+      "coverage90": 0.8,
+      "by_lead": {
+       "1": {
+        "n": 3,
+        "mae_postprocessed": 0.8180224118618303,
+        "mae_raw_mean": 0.44444444444444525
+       },
+       "2": {
+        "n": 2,
+        "mae_postprocessed": 0.833922072927658,
+        "mae_raw_mean": 0.8833333333333346
+       },
+       "3": {
+        "n": 2,
+        "mae_postprocessed": 0.28929748155761636,
+        "mae_raw_mean": 1.0833333333333321
+       },
+       "4": {
+        "n": 2,
+        "mae_postprocessed": 0.41179303833294334,
+        "mae_raw_mean": 0.9499999999999993
+       },
+       "5": {
+        "n": 1,
+        "mae_postprocessed": 0.2979101266039095,
+        "mae_raw_mean": 0.43333333333333357
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

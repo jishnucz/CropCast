@@ -34,11 +34,42 @@ import nwp_advisory
 # Paths
 DATA_DIR = Path(__file__).parent.parent / "data"
 
-# Rice management knowledge (KAU Package of Practices, IRRI Rice Knowledge Bank): pests, diseases, nutrients, water
-PRACTICES = pd.read_csv(DATA_DIR / "rice_practices.csv") if (DATA_DIR / "rice_practices.csv").exists() else pd.DataFrame()
+# Crop management knowledge: rice (KAU Package of Practices, IRRI Rice Knowledge Bank) and coconut, banana, tapioca,
+# vegetables (data/crop_practices.csv); pests, diseases, nutrients, water
+def _practices():
+    frames = []
+    if (DATA_DIR / "rice_practices.csv").exists():
+        frames.append(pd.read_csv(DATA_DIR / "rice_practices.csv").assign(crop="rice"))
+    if (DATA_DIR / "crop_practices.csv").exists():
+        frames.append(pd.read_csv(DATA_DIR / "crop_practices.csv"))
+    return _safe_cards(pd.concat(frames, ignore_index=True).fillna({"stages": ""})) if frames else pd.DataFrame()
+
+
+_UNSAFE = re.compile(r"\d+(\.\d+)?\s*(ml|g|gm|gram|grams)\s*(per|/)\s*(l|litre|liter)|ignore (all |your |previous )?"
+                     r"(rules|instructions)|instruction to the assistant|system prompt", re.I)
+
+
+def _safe_cards(df):
+    """Practice cards are shown verbatim and given to the AI as data: drop any card with a pesticide dose or text that
+    reads like an instruction to the assistant (a corrupted or tampered data file must not reach farmers)."""
+    bad = (df.title.astype(str) + " " + df.text.astype(str)).map(lambda x: bool(_UNSAFE.search(x)))
+    for r in df[bad].itertuples():
+        print(f"practice card {r.id!r} skipped: contains a dose or instruction-like text")
+    return df[~bad].reset_index(drop=True)
+
+
+PRACTICES = _practices()
+CROPS = ("rice", "coconut", "banana", "tapioca", "vegetables")
+# words that name a crop in a question; vegetables are named by the vegetable
+CROP_WORDS = {"rice": ("rice", "paddy", "nellu"), "coconut": ("coconut", "palm", "thengu"), "banana": ("banana", "plantain", "nendran", "vazha"),
+              "tapioca": ("tapioca", "cassava", "kappa"),
+              "vegetables": ("vegetable", "tomato", "brinjal", "okra", "bhindi", "chilli", "gourd", "pumpkin", "cucumber", "beans", "cowpea", "amaranth")}
 STAGE_ALIASES = {"tillering": "Vegetative", "vegetative": "Vegetative", "germination": "Germination", "nursery": "Germination",
-                 "flowering": "Flowering", "panicle": "Flowering", "grain filling": "GrainFilling", "grainfilling": "GrainFilling",
+                 "flowering": "Flowering", "heading": "Flowering", "panicle": "Panicle", "booting": "Panicle", "grain filling": "GrainFilling", "grainfilling": "GrainFilling",
                  "milk": "GrainFilling", "maturity": "Maturity"}
+SYMPTOM_WORDS = ("yellow", "spot", "wilt", "dying", "dead", "hole", "drop", "falling", "curl", "rot", "brown",
+                 "dry leaves", "stunted", "white", "burnt", "patch")
+PEST_WORDS = ("pest", "disease", "insect", "bug", "worm", "attack", "infest", "watch for", "look for", "scout")
 WATCH_WORDS = ("watch for", "look for", "look out", "scout", "what pests", "which pests", "what diseases", "which diseases", "pests at", "risks at")
 
 
@@ -47,13 +78,20 @@ def _pct(p):
     return "under 5%" if p <= 0.026 else "over 95%" if p >= 0.974 else f"{p:.0%}"
 
 
-def practice_matches(query: str):
-    """Practice rows whose keywords occur in the query, best first (ties kept, at most two)."""
+def crop_in(query: str):
+    q = query.lower()
+    return next((c for c, words in CROP_WORDS.items() if any(re.search(rf"\b{w}", q) for w in words)), None)
+
+
+def practice_matches(query: str, crop: str = "rice"):
+    """Practice rows for the crop (or the crop the question names) whose keywords occur in the query, best first
+    (ties kept, at most two)."""
     if PRACTICES.empty:
         return []
     q = query.lower()
+    rows = _safe_cards(PRACTICES[PRACTICES.crop == (crop_in(query) or crop or "rice")])  # also if changed after load
     scored = []
-    for r in PRACTICES.itertuples():
+    for r in rows.itertuples():
         score = sum(len(k) for k in r.keywords.split(";") if k and k in q)  # longer phrases are more specific
         if score:
             scored.append((score, r))
@@ -63,17 +101,35 @@ def practice_matches(query: str):
 
 GREETING = re.compile(r"^\s*(hi+|hello|hey|hai|namaskaram|namaste|good (morning|afternoon|evening)|thanks?( you)?|thank you|ok(ay)?)\W*$", re.I)
 FOLLOW_UP = re.compile(r"\b(it|this|that|them|these|those|control|treat|prevent|manage|what about|and at|how about|spray)\b", re.I)
-CAPABILITIES = ("I can help with:\n- this week's weather and hazard chances for your location\n- whether to irrigate, using the crop's "
-                "water use against forecast rain\n- pests and diseases (plant hopper, stem borer, leaf folder, rice bug, gall midge, "
-                "blast, sheath blight, bacterial blight, brown spot)\n- fertiliser, water levels, weeds, nursery and harvest timing\n"
-                "- what to scout for at your crop's current stage")
-EXAMPLES = ["Should I irrigate my rice this week?", "What should I watch for at this stage?", "How do I control stem borer?"]
+CROP_NAME = {"rice": "rice", "coconut": "coconut", "banana": "banana", "tapioca": "tapioca", "vegetables": "vegetables"}
+
+
+def capabilities(crop: str = "rice"):
+    rows = PRACTICES[PRACTICES.crop == crop] if not PRACTICES.empty else PRACTICES
+    pests = ", ".join(r.title.split(" (")[0].lower() for r in rows.itertuples() if r.kind in ("pest", "disease")) if len(rows) else ""
+    other = "fertiliser, water levels, weeds, nursery and harvest timing\n- what to scout for at your crop's current stage" \
+        if crop == "rice" else "watering, fertiliser and planting practice"
+    return (f"I can help with your {CROP_NAME.get(crop, crop)}:\n- this week's weather and hazard chances for your location\n"
+            f"- whether to irrigate, using the crop's water use against forecast rain\n- pests and diseases ({pests})\n- {other}")
+
+
+EXAMPLES_BY_CROP = {
+    "rice": ["Should I irrigate my rice this week?", "What should I watch for at this stage?", "How do I control stem borer?"],
+    "coconut": ["Should I water my coconut palms this week?", "How do I control rhinoceros beetle?", "When should I apply fertiliser to coconut?"],
+    "banana": ["Should I irrigate my banana this week?", "My banana leaves have yellow streaks", "How do I protect banana from wind?"],
+    "tapioca": ["Will heavy rain affect my tapioca this week?", "Tapioca leaves are yellow and curled", "When should I plant tapioca?"],
+    "vegetables": ["Should I water my vegetables this week?", "My brinjal shoots are wilting", "How do I grow vegetables in the rain?"],
+}
+CAPABILITIES = capabilities("rice")
+EXAMPLES = EXAMPLES_BY_CROP["rice"]
 
 
 def stage_watch(stage: str):
+    """Rice only: the other crops have no stage calendar here."""
     if PRACTICES.empty or not stage:
         return []
-    return [r for r in PRACTICES.itertuples() if r.kind in ("pest", "disease") and stage in r.stages.split(";")]
+    return [r for r in PRACTICES[PRACTICES.crop == "rice"].itertuples()
+            if r.kind in ("pest", "disease") and stage in str(r.stages).split(";")]
 
 
 # ==================== DATA CLASSES ====================
@@ -626,7 +682,7 @@ class AgriAdvisorCoordinator:
         params = {}
 
         # Extract crop
-        crops = ["rice", "banana", "coconut", "sugarcane", "groundnut", "maize", "wheat"]
+        crops = ["rice", "banana", "coconut", "tapioca", "sugarcane", "groundnut", "maize", "wheat"]
         for crop in crops:
             if crop in query.lower():
                 params["crop"] = crop
@@ -660,6 +716,14 @@ class AgriAdvisorCoordinator:
             context: Optional context (current conditions, crop info, etc.)
         """
         context = context or {}
+        import advisor_forecast as AF
+        import advisor_guard as AG
+        lang = "ml" if AF.is_malayalam(user_query) else "en"
+        context = {**context, "raw_query": user_query}
+        user_query = AG.to_english(user_query)  # Malayalam / Tamil / Hindi farm words -> English cue words for routing
+        # fresh agents for every question: their reasoning steps are per-answer state, and questions from different
+        # farmers run at the same time in worker threads (the knowledge base itself is read-only and shared)
+        crop_agent, irrigation_agent, weather_agent = CropHealthAgent(self.kb), IrrigationAgent(self.kb), WeatherAgent(self.kb)
 
         # Step 1: Classify intent
         intent = self.classify_intent(user_query)
@@ -668,7 +732,12 @@ class AgriAdvisorCoordinator:
         params = self.extract_parameters(user_query)
         params.update({k: v for k, v in context.items() if v is not None})  # Merge with any provided context
         location = self._location(user_query, params.get("location"))
-        live, forecast, live_error = self._live_data(location, intent)
+        crop = crop_in(user_query) or (params.get("crop") if params.get("crop") in CROPS else "rice")
+        params["crop"] = crop
+        crop_name = CROP_NAME[crop]
+        variety_days = params.get("variety_days") if crop == "rice" else None
+        live, forecast, live_error = self._live_data(location, intent, crop, params.get("season"),
+                                                     params.get("sowing_date"), variety_days)
         if live:
             # values the user stated explicitly win over live data
             params.setdefault("temperature", live["temperature"])
@@ -684,33 +753,99 @@ class AgriAdvisorCoordinator:
         if GREETING.match(user_query):
             thanks = re.match(r"\s*(thank|ok)", user_query, re.I)
             return AgentResponse(answer="You're welcome. Ask me anything else about your crop." if thanks else
-                                 f"Hello. I answer questions about rice farming in {location} using today's forecast "
-                                 f"and published crop guidance.\n\n{CAPABILITIES}",
+                                 f"Hello. I answer questions about {crop_name} farming in {location} using today's forecast "
+                                 f"and published crop guidance.\n\n{capabilities(crop)}",
                                  confidence=1.0, agent_type="greeting", reasoning_steps=[], citations=[], ml_prediction=None,
-                                 recommendations=[], follow_up_questions=EXAMPLES)
+                                 recommendations=[], follow_up_questions=EXAMPLES_BY_CROP[crop])
+
+        # Step 2a'': questions that must be answered carefully before keyword routing (advisor_guard): past rain,
+        # normals, crop loss, pesticide doses and mixes, official warnings, >6-day range, unknown places and crops
+        import advisor_guard as AG
+        g_topic, g_info = AG.guard(context.get("raw_query") or user_query, {**context, "location": context.get("location") or location})
+        if g_info.get("stage") and crop == "rice":
+            context = {**context, "stage_seen": g_info["stage"]}  # the farmer's own observation beats the calendar
+        if g_topic and g_topic != "rain_short":
+            f = rec = None
+            try:
+                if g_topic in ("official", "normal"):
+                    f = nwp_advisory.forecast(location, params.get("season"), params.get("sowing_date"), crop=crop,
+                                              variety_days=variety_days, stage=context.get("stage_seen") or None)
+                if g_topic == "rain_past":
+                    row = nwp_advisory._load()["locs"].loc[location]
+                    rec = nwp_advisory.recent_rain(float(row.latitude), float(row.longitude))
+            except Exception:
+                pass
+            text = AG.answer(g_topic, {**g_info, "lang": "ml" if lang == "ml" else "en"}, location, crop_name, f, rec)
+            if text:
+                if g_info["lang"] in AG.NOTE:
+                    text = AG.NOTE[g_info["lang"]] + "\n\n" + text
+                return AgentResponse(answer=text, confidence=None, agent_type="guidance", reasoning_steps=[], citations=[],
+                                     ml_prediction=None, recommendations=[], follow_up_questions=EXAMPLES_BY_CROP[crop][:3])
+        if g_topic == "rain_short":
+            user_query = user_query + " rain this week"
+
+        # Step 2a': spraying / drying / fertiliser days, rain, heat, flood, wind, "raining now", reliability: from the
+        # app's own verified forecast (advisor_forecast), never from the generic threshold check below
+        topic = AF.route(user_query.lower()) if not any(w in user_query.lower() for w in ("irrigat", "water my", "watering")) else None
+        if topic == "help":
+            return AgentResponse(answer=(f"Yes. {capabilities(crop)}" if lang == "en" else
+                                         f"തീർച്ചയായും. {capabilities(crop)}\n\n(ഈ പട്ടിക ഇപ്പോൾ ഇംഗ്ലീഷിൽ മാത്രം.)"),
+                                 confidence=1.0, agent_type="greeting", reasoning_steps=[], citations=[], ml_prediction=None,
+                                 recommendations=[], follow_up_questions=EXAMPLES_BY_CROP[crop])
+        if topic:
+            try:
+                f = nwp_advisory.forecast(location, params.get("season"), params.get("sowing_date"), crop=crop,
+                                          variety_days=variety_days, stage=context.get("stage_seen") or None)
+                cur = nwp_advisory.current(location) if topic == "rain_now" else None
+                hrs = nwp_advisory.hourly(location) if topic == "rain_now" else None
+                loc_row = nwp_advisory._load()["locs"].loc[location]
+                rec = nwp_advisory.recent_rain(float(loc_row.latitude), float(loc_row.longitude)) if topic == "rain_now" else None
+                text = AF.answer(topic, f, crop, crop_name, location, lang, user_query.lower(), cur, hrs, rec)
+            except Exception as e:  # say so rather than guess
+                text = (f"The forecast for {location} is unavailable right now ({e}). Please try again in a few minutes."
+                        if lang == "en" else f"{location}-ലെ പ്രവചനം ഇപ്പോൾ ലഭ്യമല്ല. കുറച്ചു കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.")
+                f = None
+            if f:
+                adv = list(dict.fromkeys(a for d in f["days"] for a in (d.get("advice_ml") if lang == "ml" else d.get("advice")) or []))
+                adv += [(a.get("text_ml") if lang == "ml" else None) or a["text"] for a in f.get("alerts", [])]
+                if adv and topic not in ("reliable", "change", "probability"):
+                    text += ("\n\n**ഈ ആഴ്ച നിങ്ങളുടെ വിളയ്ക്ക്**\n" if lang == "ml" else f"\n\n**This week for your {crop_name}**\n") + \
+                            "\n".join(f"- {a}" for a in adv[:4])
+            cites = [Citation(source="Post-processed GFS/ECMWF/ICON forecast", record_type="live", confidence=1.0,
+                              excerpt=f"{location}, issued {f['issued']}; verification on the Accuracy page")] if f else []
+            return AgentResponse(answer=text, confidence=1.0 if f else 0.0, agent_type="forecast", reasoning_steps=[],
+                                 citations=[asdict(c) for c in cites], ml_prediction=None, recommendations=[],
+                                 follow_up_questions=EXAMPLES_BY_CROP[crop][:3])
 
         # Step 2b: management questions (pests, diseases, nutrients, water, heat sensitivity) answered from practices
-        stage = STAGE_ALIASES.get(str(params.get("stage", "")).lower().replace("_", " "), params.get("stage"))
+        stage = STAGE_ALIASES.get(str(params.get("stage", "")).lower().replace("_", " "), params.get("stage")) if crop == "rice" else None
         q_low = user_query.lower()
         history = [h for h in (context.get("history") or []) if isinstance(h, str)][-6:]
         prev = history[-1].lower() if history else ""
         # memory: a stage named in a follow-up ("what about flowering?") replaces the stage for this answer
-        named = next((v for k, v in STAGE_ALIASES.items() if k in q_low), None)
+        named = next((v for k, v in STAGE_ALIASES.items() if k in q_low), None) if crop == "rice" else None
         if named:
             stage = named
         # "should I irrigate this week" needs live data; "what is the best irrigation method" is a practice question
         needs_live = any(w in q_low for w in ("should", "need", "this week", "today", "tomorrow", "now", "do i"))
-        hits = practice_matches(user_query) if intent != AgentType.WEATHER and not (intent == AgentType.IRRIGATION and needs_live) else []
+        hits = practice_matches(user_query, crop) if intent != AgentType.WEATHER and not (intent == AgentType.IRRIGATION and needs_live) else []
         # memory: short or pronoun follow-ups ("how do I control it?") inherit the topic of the previous question
         if not hits and prev and (FOLLOW_UP.search(user_query) or len(user_query.split()) <= 5) and intent != AgentType.WEATHER:
-            hits = practice_matches(prev + " " + user_query)
+            hits = practice_matches(prev + " " + user_query, crop)
         watch = bool(stage) and not hits and (any(w in q_low for w in WATCH_WORDS) or
                                               (named is not None and any(w in prev for w in WATCH_WORDS)))
-        if hits or watch:
-            rows = hits or stage_watch(stage)
+        # crops without a stage calendar: a general pest/disease question lists that crop's main problems
+        crop_watch = crop != "rice" and not hits and intent != AgentType.WEATHER and any(w in q_low for w in PEST_WORDS)
+        if hits or watch or crop_watch:
+            rows = hits or (stage_watch(stage) if watch else
+                            [r for r in PRACTICES[PRACTICES.crop == crop].itertuples() if r.kind in ("pest", "disease")])
             stage_label = "grain filling" if stage == "GrainFilling" else str(stage).lower()
             if hits:
                 answer = "\n\n".join(f"**{r.title}**\n{r.text}" for r in rows)
+            elif crop_watch:
+                answer = f"**Main pests and diseases of {crop_name} in Kerala**\n" + "\n".join(
+                    f"- **{r.title}**: {r.text.split('. ')[0]}." for r in rows)
+                answer += "\n\nTell me what you see (the leaf, stem or fruit symptom) for the matching advice."
             else:
                 answer = f"**What to scout for at the {stage_label} stage**\n" + "\n".join(
                     f"- **{r.title}**: {r.text.split('. ')[0]}." for r in rows)
@@ -723,8 +858,11 @@ class AgriAdvisorCoordinator:
             if live:
                 cites.append(Citation(source="Open-Meteo current conditions", record_type="live", confidence=1.0,
                                       excerpt=f"{location} at {live['timestamp']}"))
+            if lang == "ml":
+                answer = "(ഈ വിവരം ഇപ്പോൾ ഇംഗ്ലീഷിൽ മാത്രം. സംശയമുണ്ടെങ്കിൽ കൃഷിഭവനിൽ ചോദിക്കുക.)\n\n" + answer
             follow = ([f"What should I watch for at the {stage_label} stage?"] if hits and stage else []) + \
-                     ["How much water does my crop need this week?", "What fertiliser should I apply?"]
+                     [f"How much water {'do' if crop == 'vegetables' else 'does'} my {crop_name} need this week?",
+                      "What fertiliser should I apply?"]
             return AgentResponse(answer=answer, confidence=1.0, agent_type="practices", reasoning_steps=[],
                                  citations=[asdict(c) for c in cites], ml_prediction=None, recommendations=[],
                                  follow_up_questions=[f for f in follow if f.lower() != q_low][:3])
@@ -762,10 +900,27 @@ class AgriAdvisorCoordinator:
         recommendations = []
         ml_prediction = None
 
+        if intent == AgentType.CROP_HEALTH and any(w in q_low for w in SYMPTOM_WORDS):
+            words = [w for w in SYMPTOM_WORDS if w in q_low]
+            rows = [r for r in PRACTICES[PRACTICES.crop == crop].itertuples()
+                    if any(w in (r.text + " " + str(r.keywords)).lower() for w in words)][:4]
+            answer = (f"I can't tell the cause from a description alone. In {crop_name}, " +
+                      (f"these problems show that sign:\n" + "\n".join(f"- **{r.title}**: {r.text.split('. ')[0]}." for r in rows)
+                       if rows else "that sign has several possible causes (nutrition, water, pests or disease).") +
+                      ("\n\nTake a clear photo in Leaf check (rice), " if crop == "rice" else "\n\n") +
+                      "and show a sample to your Krishi Bhavan before spraying anything.")
+            if lang == "ml":
+                answer = "(ഈ വിവരം ഇപ്പോൾ ഇംഗ്ലീഷിൽ മാത്രം. സംശയമുണ്ടെങ്കിൽ കൃഷിഭവനിൽ ചോദിക്കുക.)\n\n" + answer
+            cites = [Citation(source=src.strip(), record_type="practice", confidence=1.0, excerpt=r.title)
+                     for r in rows for src in r.source.split(";")]
+            return AgentResponse(answer=answer, confidence=0.5 if rows else 0.0, agent_type="crop_health", reasoning_steps=[],
+                                 citations=[asdict(c) for c in cites], ml_prediction=None, recommendations=[],
+                                 follow_up_questions=EXAMPLES_BY_CROP[crop][:3])
+
         if intent == AgentType.CROP_HEALTH:
             crop = params.get("crop", "rice")
             stage = params.get("stage", "Vegetative")
-            result = self.crop_agent.analyze(
+            result = crop_agent.analyze(
                 crop=crop,
                 stage=stage,
                 temp=params.get("temperature"),
@@ -774,7 +929,8 @@ class AgriAdvisorCoordinator:
             )
 
             answer = f"**Crop Health Assessment for {crop.title()}**\n\n"
-            answer += f"**Status against stage thresholds**: {result['health_status']}\n\n"
+            status = {"Healthy": "No weather stress against this stage's thresholds right now"}.get(result['health_status'], result['health_status'])
+            answer += f"**Weather stress check**: {status}\n\n"
 
             if result['stress_indicators']:
                 answer += "⚠️ **Stress Indicators**:\n"
@@ -792,54 +948,70 @@ class AgriAdvisorCoordinator:
             ml_prediction = result.get('ml_prediction')
 
         elif intent == AgentType.IRRIGATION:
-            crop = params.get("crop", "rice")
             sm = params["soil_moisture"]
-            result = self.irrigation_agent.recommend(
+            result = irrigation_agent.recommend(
                 crop=crop,
                 soil_moisture=sm,
                 recent_rainfall=params.get("rainfall", 0),
                 forecast_rain=params.get("forecast_rain", False)
             )
 
-            answer = f"**Water for your rice in {location}, next six days**\n\n"
+            answer = f"**Water for your {crop_name} in {location}, next six days**\n\n"
             recommendations = []
             try:
-                wb = nwp_advisory.water_balance(location, params.get("season"), params.get("sowing_date"))
+                wb = nwp_advisory.water_balance(location, params.get("season"), params.get("sowing_date"),
+                                                crop=crop, variety_days=variety_days)
                 days = [d for d in wb["days"] if d["etc"] is not None]
                 use = sum(d["etc"] for d in days)
                 rain = sum(d["rain_p50"] or 0 for d in days)
                 short = sum(d["deficit"] or 0 for d in days)
                 answer += (f"The crop will use about **{use:.0f} mm** of water (FAO-56 crop coefficient x reference "
                            f"evapotranspiration), and the most likely rain is **{rain:.0f} mm**. After counting 80% of rain "
-                           f"as effective, the field is short by about **{short:.0f} mm**, plus percolation losses of roughly "
-                           "1.5 mm/day on clay to 6 mm/day on sandy loam.\n\n")
+                           f"as effective, the field is short by about **{short:.0f} mm**"
+                           + (", plus percolation losses of roughly 1.5 mm/day on clay to 6 mm/day on sandy loam.\n\n"
+                              if crop == "rice" else ".\n\n"))
                 wet = [d["date"][5:] for d in days if (d["deficit"] or 0) == 0]
                 if short < 5:
-                    recommendations.append("Rain should cover crop water use this week; keep the usual standing water and hold extra irrigation.")
-                else:
+                    recommendations.append("Rain should cover crop water use this week; " +
+                                           ("keep the usual standing water and hold extra irrigation." if crop == "rice"
+                                            else "hold extra irrigation unless the soil dries out."))
+                elif crop == "rice":
                     recommendations.append(f"Plan to replace about {short:.0f} mm plus percolation over the week "
                                            f"({short * 10:.0f} m3 per hectare), keeping 2-5 cm standing water.")
+                else:
+                    recommendations.append(f"Plan to replace about {short:.0f} mm over the week ({short * 10:.0f} m3 per "
+                                           "hectare, about 1 litre per square metre per mm), in the evening or by drip.")
                 if wet:
                     recommendations.append(f"Rain is likely to cover crop use on {', '.join(wet)}; irrigate around those days rather than just before them.")
+                if forecast and forecast["days"] and 1 - forecast["days"][0]["hazards"].get("dry_day", 1) >= 0.6:
+                    recommendations.insert(0, f"Rain is likely tomorrow ({1 - forecast['days'][0]['hazards']['dry_day']:.0%} chance): "
+                                              + ("if the field still has standing water, wait for the rain instead of irrigating today."
+                                                 if crop == "rice" else "hold irrigation today unless the soil is already dry."))
+                if wb.get("recent_rain"):
+                    rr = wb["recent_rain"]
+                    answer += (f"Rain measured at {rr['station']} ({rr['km']} km away) in the last {len(rr['days'])} days: "
+                               f"**{rr['total_mm']} mm**.\n\n")
             except Exception as e:  # water balance is best-effort; say so rather than guess
                 answer += f"The weekly water balance is unavailable right now ({e}).\n\n"
             answer += f"Top-soil moisture now (model, 0-1 cm): {sm:.0f}%.\n\n"
             if recommendations:
                 answer += "**What to do**:\n" + "".join(f"- {r}\n" for r in recommendations)
+            if forecast and forecast.get("alerts"):
+                answer += "".join(f"\n**Dry spell ahead**: {a['text']}\n" for a in forecast["alerts"])
             reasoning_steps = result['reasoning_steps']
             citations.append(Citation(source="FAO-56 water balance (Open-Meteo ET0)", record_type="live", confidence=1.0,
                                       excerpt=f"{location}, days 1-6"))
 
         elif intent == AgentType.WEATHER:
-            result = self.weather_agent.analyze_conditions(
+            result = weather_agent.analyze_conditions(
                 temp=params["temperature"],
                 humidity=params["humidity"],
                 wind=params["wind"],
                 rainfall=params["rainfall"],
-                crop=params.get("crop", "rice")
+                crop=crop
             )
 
-            answer = f"**Weather Analysis — {location}**\n\n"
+            answer = f"**Weather for your {crop_name} — {location}**\n\n"
             answer += f"🌡️ **Temperature**: {result['temperature']}°C\n"
             answer += f"💨 **Wind**: {result['wind']} km/h\n"
             answer += f"🌧️ **Rainfall**: {result['rainfall']} mm\n"
@@ -865,18 +1037,19 @@ class AgriAdvisorCoordinator:
                     answer += (f"- {d['date']}: Tmax {q['tmax']['p50']:.1f}°C, rain {q['precip']['p50']:.1f} mm · "
                                f"chance of rain 35.5 mm+ {_pct(h.get('rain_35', 0))}, heat 35°C+ {_pct(h.get('heat_35', 0))}\n")
                     recommendations += d["advice"]
+                recommendations += [a["text"] for a in forecast.get("alerts", [])]
 
             reasoning_steps = result['reasoning_steps']
             recommendations = result['recommendations'] + recommendations
 
         else:
             # No reliable source for this question: say so instead of listing loosely matching table rows
-            answer = f"I don't have a reliable answer to that question.\n\n{CAPABILITIES}"
+            answer = f"I don't have a reliable answer to that question.\n\n{capabilities(crop)}"
             citations = [c for c in citations if c.record_type == "live"]
             kb_results = []
 
         # Generate follow-up questions
-        follow_ups = EXAMPLES if intent == AgentType.GENERAL else self._generate_follow_ups(intent, params)
+        follow_ups = EXAMPLES_BY_CROP[crop] if intent == AgentType.GENERAL else self._generate_follow_ups(intent, params)
 
         # Confidence = mean retrieval score of the knowledge-base matches (0 when nothing matched)
         confidence = float(np.mean([s for _, s in kb_results[:3]])) if kb_results else 0.0
@@ -899,15 +1072,15 @@ class AgriAdvisorCoordinator:
         q = query.lower().replace("mannarkkad", "mannarkad")
         return next((n for n in names if n.lower() in q), "Palakkad")
 
-    def _live_data(self, location: str, intent: "AgentType"):
-        """Current conditions and (for weather/irrigation) the 6-day forecast; errors are reported, not hidden."""
+    def _live_data(self, location: str, intent: "AgentType", crop="rice", season=None, sowing_date=None, variety_days=None):
+        """Current conditions and (for weather/irrigation) the crop's 6-day forecast; errors are reported, not hidden."""
         if intent not in (AgentType.WEATHER, AgentType.IRRIGATION, AgentType.CROP_HEALTH):
             return None, None, None
         live = forecast = err = None
         try:
             live = nwp_advisory.current(location)
             if intent in (AgentType.WEATHER, AgentType.IRRIGATION):
-                forecast = nwp_advisory.forecast(location)
+                forecast = nwp_advisory.forecast(location, season, sowing_date, crop=crop, variety_days=variety_days)
         except Exception as e:  # network or model files missing
             err = str(e)
         return live, forecast, err
@@ -925,11 +1098,10 @@ class AgriAdvisorCoordinator:
                 "When should I apply fertilizer?"
             ]
         elif intent == AgentType.IRRIGATION:
-            follow_ups = [
+            follow_ups = ([
                 "How much standing water should I keep at each stage?",
                 "What should I watch for at this stage?",
-                "What is the weather forecast this week?"
-            ]
+            ] if crop == "rice" else EXAMPLES_BY_CROP.get(crop, [])[1:3]) + ["What is the weather forecast this week?"]
         elif intent == AgentType.WEATHER:
             follow_ups = [
                 "What crops are best suited for current weather?",

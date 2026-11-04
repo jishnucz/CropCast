@@ -1,8 +1,8 @@
 {
   "deployed": {
-    "tmax": "qrnn",
-    "tmin": "qrnn",
-    "precip": "qrnn"
+    "tmax": "emos",
+    "tmin": "emos",
+    "precip": "emos"
   },
   "quantiles": [
     0.05,
@@ -30,10 +30,21 @@
     "ecmwf",
     "icon"
   ],
-  "trained_through": "2026-10-22",
+  "trained_through": "2026-10-28",
+  "rain_target": "IMD 0.25 deg gauge-gridded rain, 08:30-08:30 IST window, through 2025-12-30",
+  "rain_window": "0830",
   "event_models": {
-    "heavy_rain_64": "lgbm_clf",
-    "rain_35": "logistic",
-    "dry_day": "logistic"
+    "heavy_rain_64": "served distribution",
+    "rain_35": "served distribution",
+    "heat_35": "served distribution",
+    "heat_36": "served distribution",
+    "dry_day": "served distribution"
+  },
+  "refitted_at": "2026-11-04T14:03:47",
+  "served": "served.pickle",
+  "calibration": {
+    "tmax": "PIT map per season, IMD stations Palakkad, Thrissur, Coimbatore",
+    "tmin": "PIT map per season, IMD stations Palakkad, Thrissur, Coimbatore",
+    "precip": "none (did not verify better)"
   }
 }

@@ -1,0 +1,69 @@
+{
+ "created_utc": "2026-11-04T11:40:27+00:00",
+ "git": {
+  "commit": "00890229207432e6c45117b14fc2153a90b66b32",
+  "working_tree_dirty": true
+ },
+ "files": [
+  {
+   "file": "pairs.csv.gz",
+   "sha256": "b5efd5911a139445654280b950e714dec4eb67dff7e02cf557afdad6f2498db6",
+   "bytes": 1971182,
+   "source": "research/data/pairs.csv.gz"
+  },
+  {
+   "file": "climatology.csv.gz",
+   "sha256": "aed73cb103730addedcb5d09627e5ac2a7c5812166ef5be042ce5d3190981887",
+   "bytes": 351452,
+   "source": "research/data/climatology.csv.gz"
+  },
+  {
+   "file": "kau_bulletin_forecasts.csv",
+   "sha256": "a3c5117ccbf6d81eadd83d0bb93462d6e73888c8cd2331cfac5803259c0c5356",
+   "bytes": 140048,
+   "source": "research/data/kau_bulletin_forecasts.csv"
+  }
+ ],
+ "kind": "data",
+ "pairs": {
+  "rows": 81214,
+  "locations": 14,
+  "dates": 968,
+  "first": "2024-03-01",
+  "last": "2026-10-28"
+ },
+ "definitions": {
+  "cv": "blocked by two-month periods, 7-day buffer (research/evaluate.py folds)",
+  "holdout_2026": [
+   "2026-01-01",
+   "2026-10-28"
+  ],
+  "rolling_origin": "quarterly from 2025-01-01, expanding window, 7-day gap",
+  "rain_truth_cv_period": [
+   "2024-03-01",
+   "2025-12-30"
+  ],
+  "rain_window": "08:30-08:30 IST (RAIN_0830) for every rain score against gauges"
+ },
+ "raw_copy": "research/data/raw/paper_v1",
+ "raw_files": [
+  {
+   "file": "oof_stations.npz",
+   "sha256": "14f6ad92cf66eeed8d03ccd57222d38f0e76d744a4d5236d1585e355e74335bc",
+   "bytes": 16752327,
+   "source": "research/data/raw/oof_stations.npz"
+  },
+  {
+   "file": "oof_rain0830_stations.npz",
+   "sha256": "a3505fa99aa52c234c2b6fa4dbb26ec5db25948b1afd56df83b92187f3abe57e",
+   "bytes": 3695760,
+   "source": "research/data/raw/oof_rain0830_stations.npz"
+  },
+  {
+   "file": "oof_served_stations.npz",
+   "sha256": "bdabe99385dcae73961f3211d4dfcc31f5a04746b2cbb03ed02f790dabd563c2",
+   "bytes": 2724900,
+   "source": "research/data/raw/oof_served_stations.npz"
+  }
+ ]
+}

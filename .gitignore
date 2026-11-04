@@ -57,3 +57,17 @@ research_analysis/
 *.docx
 *.pdf
 ~$*
+backend/site_cache.json
+backend/push_vapid.pem
+backend/push_subs.json
+research/data/feedback.jsonl
+# Farmer reports (may hold field details) and the raw forecast archive (large, append-only, backed up separately)
+research/data/crop_reports.jsonl
+research/data/loss_reports.jsonl
+archive/
+docs/paper/overleaf/*.aux
+docs/paper/overleaf/*.log
+docs/paper/overleaf/*.blg
+docs/paper/overleaf/*.bbl
+docs/paper/overleaf/*.out
+docs/paper/overleaf/*.spl
