@@ -127,7 +127,7 @@ Each forecast is matched only to an observation with the same window. The window
 
 `research.update --refit` and `research.served` now produce candidates only. Tests: `python -m research.test_registry`.
 
-**Retraining cadence.** `python -m research.experiments_cadence` compares static, quarterly, monthly, weekly, sliding and seasonal EMOS refits on the frozen 2026 hold-out (results in `research/results/runs/cadence.json`).
+**Retraining cadence.** `python -m research.experiments_cadence` compares static, quarterly, monthly, weekly, sliding and seasonal EMOS refits on the frozen 2026 hold-out. In `research/results/runs/cadence.json`, every Tmax refit during 2026 was significantly worse at the stations than the model trained to 2025, by +0.04 to +0.21 °C CRPS. For Tmin, only a 365-day sliding window helped (−0.029 °C). So refits are candidates for the gate, never automatic.
 
 ## Run the app (CropCast)
 

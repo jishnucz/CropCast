@@ -28,13 +28,13 @@
 
 | Package | What exists now | Shortcuts still open |
 |---|---|---|
-| WP1 archive | `archive/cropcast.db` (`research/verify/db.py`): append-only by trigger. Model runs from the raw archive; the 07:00 issue with its raw inputs, which now carry run times from each model's metadata | Shadow MOS / LightGBM / QRNN / Transformer forecasts are not generated yet |
-| WP2 observations | Ogimet SYNOP: raw report texts plus decoded maximum, minimum, 08:30 rain, humidity, wind and pressure, with QC flags; a corrected report is a new revision | ERA5, IMERG and NASA POWER are not yet in the database |
+| WP1 archive | `archive/cropcast.db` (`research/verify/db.py`): append-only by trigger. Model runs from the raw archive; the 07:00 issue with its raw inputs, which now carry run times from each model's metadata | Done later the same day: shadow MOS, LightGBM, QRNN and Transformer (`research/shadow.py`) run at every 07:00 issue and are verified as `shadow:<method>`, never shown to farmers |
+| WP2 observations | Ogimet SYNOP: raw report texts plus decoded maximum, minimum, 08:30 rain, humidity, wind and pressure, with QC flags; a corrected report is a new revision | ERA5 added (reanalysis category, every location, exact windows, revisions); IMERG and NASA POWER still to add |
 | WP3 matching | Exact windows only, plus the declared approximate class for the served IST-day temperature; status history; deadline rejection; nothing estimated (`research/verify/match.py`) | observation_received and qc_pending are not written separately |
 | WP4 metrics | MAE, RMSE, bias, CRPS, PIT, interval hits, event pairs; summaries with block-bootstrap CIs and the 30/90-day rules; paired comparisons with DM and days-needed (`research/verify/report.py`) | Computed on request (no pre-aggregated daily table) |
 | WP5 dashboard | `backend/verify_api.py` (`/api/verify/status, daily, summary, compare`); "The live record" section on the Accuracy page | Charts (series, reliability, map) come once data accumulates |
 | WP6 drift | Alerts for silent stations, changed grid cells, missing models, and a bias CUSUM after 30 days | Seasonal skill drift; owner notification |
-| WP7 retraining | `research/experiments_cadence.py` on the frozen hold-out | Closed hold-out flags in the research scripts |
+| WP7 retraining | `research/experiments_cadence.py` on the frozen 2026 hold-out. **Result:** every Tmax refit during 2026 was significantly worse at the stations (+0.04 to +0.21 °C CRPS); for Tmin only a 365-day sliding window helped (−0.029 °C). Refits must be gated, never automatic (O §3.3) | Closed hold-out flags in the research scripts |
 | WP8 gate | `research/registry.py` and `promotion_criteria.yaml`; production.json with hash-checked loading; refits are candidates; promotion needs the gate or a logged override; rollback (`research/test_registry.py`) | The gate's skill test needs a replay of candidates on archived inputs; until then it reports insufficient data |
 
 **Not done** (needs you): D4 host, D8 contacts (Open-Meteo bulk backfill, Ogimet, KAU/KSDMA), D6 criteria review.

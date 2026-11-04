@@ -28,7 +28,12 @@ def main(argv=None):
     con = db.connect(a.db)
     started = dt.datetime.now(dt.timezone.utc)
     out = {"archive": ingest.ingest_archive(con), "live_log": ingest.ingest_live_log(con),
-           "ogimet": ingest.ingest_ogimet(con), "match": match.match(con)}
+           "ogimet": ingest.ingest_ogimet(con)}
+    try:  # reanalysis reference for every location (network; never blocks the station verification)
+        out["era5"] = ingest.ingest_era5(con)
+    except Exception as e:
+        out["era5"] = f"skipped: {e}"
+    out["match"] = match.match(con)
     yesterday = ((started + dt.timedelta(hours=5, minutes=30)).date() - dt.timedelta(days=1)).isoformat()
     out["quality"] = report.quality_report(con, yesterday)
     out["alerts_raised"] = report.drift(con)

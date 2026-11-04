@@ -11,6 +11,7 @@ from research.verify import db, report
 
 router = APIRouter(prefix="/api/verify", tags=["verification"])
 MATCH = ("exact", "TEMP_DAY_APPROX")
+REFERENCES = ("ogimet", "era5")  # IMD SYNOP stations; ERA5 reanalysis (never pooled)
 ARCHIVE = ("as_issued", "backfilled")
 
 
@@ -34,10 +35,12 @@ def status():
 
 
 @router.get("/daily")
-def daily(location: str = "Palakkad", date: Optional[str] = None):
+def daily(location: str = "Palakkad", date: Optional[str] = None, reference: str = "ogimet"):
+    if reference not in REFERENCES:
+        raise HTTPException(400, f"reference one of {REFERENCES}")
     con = _con()
     try:
-        return report.daily(con, location, date or _yesterday())
+        return report.daily(con, location, date or _yesterday(), reference)
     finally:
         con.close()
 
@@ -46,8 +49,8 @@ def daily(location: str = "Palakkad", date: Optional[str] = None):
 def summary(variable: Optional[str] = None, model: Optional[str] = None, location: Optional[str] = None,
             lead: Optional[int] = Query(None, ge=1, le=8), lead_type: Optional[str] = Query(None, pattern="^(issue|init)$"),
             match_class: str = "exact", archive_class: str = "as_issued", group_by: str = "model_name,variable,lead_day",
-            date_from: Optional[str] = None, date_to: Optional[str] = None):
-    if match_class not in MATCH or archive_class not in ARCHIVE:
+            date_from: Optional[str] = None, date_to: Optional[str] = None, reference: str = "ogimet"):
+    if match_class not in MATCH or archive_class not in ARCHIVE or reference not in REFERENCES:
         raise HTTPException(400, f"match_class one of {MATCH}, archive_class one of {ARCHIVE}")
     cols = tuple(g for g in group_by.split(",") if g in ("model_name", "variable", "lead_day", "location_id", "lead_type",
                                                           "accumulation_window", "served"))
@@ -55,17 +58,18 @@ def summary(variable: Optional[str] = None, model: Optional[str] = None, locatio
     try:
         return report.summary(con, group_by=cols or ("model_name",), variable=variable, model=model, location=location,
                               lead=lead, lead_type=lead_type, match_class=match_class, archive_class=archive_class,
-                              date_from=date_from, date_to=date_to)
+                              date_from=date_from, date_to=date_to, reference=reference)
     finally:
         con.close()
 
 
 @router.get("/compare")
-def compare(a: str, b: str, variable: str, match_class: str = "exact", lead_type: Optional[str] = None):
-    if match_class not in MATCH:
-        raise HTTPException(400, f"match_class one of {MATCH}")
+def compare(a: str, b: str, variable: str, match_class: str = "exact", lead_type: Optional[str] = None,
+            reference: str = "ogimet"):
+    if match_class not in MATCH or reference not in REFERENCES:
+        raise HTTPException(400, f"match_class one of {MATCH}, reference one of {REFERENCES}")
     con = _con()
     try:
-        return report.compare(con, a, b, variable, match_class=match_class, lead_type=lead_type)
+        return report.compare(con, a, b, variable, match_class=match_class, lead_type=lead_type, reference=reference)
     finally:
         con.close()

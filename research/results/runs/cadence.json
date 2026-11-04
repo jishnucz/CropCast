@@ -1,0 +1,149 @@
+{
+ "note": "Does refitting the served EMOS more often help? (docs/audit/O_continuous_learning.md section 3.3)\n\nFrozen data (research/datasets/paper_v1), test period 2026-01-01 to 2026-10-28 at the three IMD stations, uncalibrated\nEMOS on all three models, 99-level CRPS (as research/results/served.json). Every arm trains only on data up to 7 days\nbefore each refit date. Arms: static (one fit before 2026), quarterly, monthly and weekly expanding windows, a 365-day\nsliding window and a seasonal window (+-45 days of day of year, all years), both refitted monthly. Each arm is compared\nwith the static one (paired daily CRPS difference, Diebold-Mariano with Newey-West lag 7, Holm over the arms).\nRain is not tested: it learns IMD gridded rain, which ends 2025-12-30, so every arm would be the same model.",
+ "data": "research/datasets/paper_v1/pairs.csv.gz",
+ "period": [
+  "2026-01-01",
+  "2026-10-28"
+ ],
+ "variables": {
+  "tmax": {
+   "rows": 5283,
+   "arms": {
+    "static": {
+     "crps": 1.1316290867731178,
+     "refits": 1
+    },
+    "quarterly": {
+     "crps": 1.1775331756571081,
+     "refits": 4,
+     "minus_static": 0.04614864414829969,
+     "ci95": [
+      0.034950662169964175,
+      0.05809006737198365
+     ],
+     "dm_p": 2.5091040356528538e-14,
+     "n_days": 295,
+     "holm_p": 9.85878045867139e-14
+    },
+    "monthly": {
+     "crps": 1.1820265794632399,
+     "refits": 10,
+     "minus_static": 0.050619344107834384,
+     "ci95": [
+      0.0385526755228407,
+      0.06389276884545994
+     ],
+     "dm_p": 2.4646951146678475e-14,
+     "n_days": 295,
+     "holm_p": 9.85878045867139e-14
+    },
+    "weekly": {
+     "crps": 1.1824920783669295,
+     "refits": 43,
+     "minus_static": 0.05116156675887576,
+     "ci95": [
+      0.03855116395718206,
+      0.06515686736814286
+     ],
+     "dm_p": 7.704947790898586e-14,
+     "n_days": 295,
+     "holm_p": 1.5409895581797173e-13
+    },
+    "sliding_365d": {
+     "crps": 1.337414579970205,
+     "refits": 10,
+     "minus_static": 0.2066127078983572,
+     "ci95": [
+      0.1600419478569364,
+      0.2581521737046358
+     ],
+     "dm_p": 4.440892098500626e-16,
+     "n_days": 295,
+     "holm_p": 2.220446049250313e-15
+    },
+    "seasonal_45d": {
+     "crps": 1.1709711682364587,
+     "refits": 10,
+     "minus_static": 0.03980065328484994,
+     "ci95": [
+      0.018708005815867162,
+      0.061460890948020076
+     ],
+     "dm_p": 0.000599817518822432,
+     "n_days": 295,
+     "holm_p": 0.000599817518822432
+    }
+   }
+  },
+  "tmin": {
+   "rows": 5193,
+   "arms": {
+    "static": {
+     "crps": 0.6289051141041552,
+     "refits": 1
+    },
+    "quarterly": {
+     "crps": 0.6275596569112234,
+     "refits": 4,
+     "minus_static": -0.0012992692311180984,
+     "ci95": [
+      -0.004263478859152412,
+      0.002312186790986009
+     ],
+     "dm_p": 0.4562979388587356,
+     "n_days": 295,
+     "holm_p": 0.9125958777174712
+    },
+    "monthly": {
+     "crps": 0.6256327633366425,
+     "refits": 10,
+     "minus_static": -0.003233298012693003,
+     "ci95": [
+      -0.00643969222880745,
+      0.0004598769907116437
+     ],
+     "dm_p": 0.07679059356731721,
+     "n_days": 295,
+     "holm_p": 0.30716237426926885
+    },
+    "weekly": {
+     "crps": 0.6263172315224299,
+     "refits": 43,
+     "minus_static": -0.0025775647383964847,
+     "ci95": [
+      -0.006107827319106049,
+      0.0015186253808749802
+     ],
+     "dm_p": 0.19372222792511096,
+     "n_days": 295,
+     "holm_p": 0.5811666837753329
+    },
+    "sliding_365d": {
+     "crps": 0.6000674872169263,
+     "refits": 10,
+     "minus_static": -0.028772277485642428,
+     "ci95": [
+      -0.03914786422536661,
+      -0.017512284601863885
+     ],
+     "dm_p": 4.34754883649191e-07,
+     "n_days": 295,
+     "holm_p": 2.173774418245955e-06
+    },
+    "seasonal_45d": {
+     "crps": 0.6322071323261047,
+     "refits": 10,
+     "minus_static": 0.0032066375875866343,
+     "ci95": [
+      -0.011125778117517266,
+      0.015440956783312596
+     ],
+     "dm_p": 0.6525730853415865,
+     "n_days": 295,
+     "holm_p": 0.9125958777174712
+    }
+   }
+  }
+ },
+ "runtime_s": 459
+}

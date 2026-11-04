@@ -79,6 +79,8 @@ def main():
     assert (v["forecast"], v["observed"], v["observation_revision"], v["match_class"]) == (24.0, 6.1, 2, "exact"), dict(v)
     assert match.obs_window("RAIN_UNKNOWN") is None and match.obs_window("RAIN_OM_ISTDAY") is None  # never against gauges
     assert match.obs_window("TMAX_ISTDAY") == ("TMAX_SYNOP12", "TEMP_DAY_APPROX")
+    assert match.obs_window("TMAX_ISTDAY", "era5") == ("TMAX_ISTDAY", "exact")  # reanalysis is hourly: exact window
+    assert match.obs_window("RAIN_UNKNOWN", "era5") is None
     # a second run changes nothing; a forecast with no observation by the deadline is rejected, never estimated
     assert match.match(con, now=dt.datetime(2026, 11, 6, tzinfo=UTC))["verified"] == 0
     late = match.match(con, now=dt.datetime(2026, 12, 31, tzinfo=UTC))

@@ -120,6 +120,11 @@ def log_live():
                 done += 1
             except Exception as e:  # one location failing must not stop the others
                 failed.append(f"{loc}: {str(e)[:80]}")
+                continue
+            try:  # shadow models: archived and verified, never shown (research/shadow.py)
+                N.log_shadow(loc)
+            except Exception as e:
+                failed.append(f"{loc} shadow: {str(e)[:60]}")
     finally:
         N.ARCHIVE_HOOK = None
     log(f"live forecasts logged for {done} locations (raw inputs archived)" + (f"; failed {failed}" if failed else ""))

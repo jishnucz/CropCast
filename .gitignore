@@ -71,3 +71,6 @@ docs/paper/overleaf/*.blg
 docs/paper/overleaf/*.bbl
 docs/paper/overleaf/*.out
 docs/paper/overleaf/*.spl
+
+# Shadow models: re-trainable with python -m research.shadow train (13 MB); the manifest with hashes is tracked
+backend/nwp_models/shadow/*.pickle

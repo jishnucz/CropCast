@@ -142,14 +142,16 @@ def ingest_live_log(con, path=None):
                 rec = json.loads(line)
             except json.JSONDecodeError:
                 continue
-            if rec.get("source") != "scheduled":
+            if rec.get("source") not in ("scheduled", "shadow"):
                 continue
             sha = hashlib.sha256(line.encode("utf-8")).hexdigest()
             if sha in have:
                 continue
             methods = rec.get("methods") or {}
-            served = rec.get("refitted_at") and set(methods.values()) == {"emos"}
-            name = "served" if served else "legacy:" + "+".join(f"{k}={v}" for k, v in sorted(methods.items()))
+            shadow = rec.get("source") == "shadow"
+            served = not shadow and rec.get("refitted_at") and set(methods.values()) == {"emos"}
+            legacy = "legacy:" + "+".join(f"{k}={v}" for k, v in sorted(methods.items()))
+            name = f"shadow:{rec.get('method')}" if shadow else "served" if served else legacy
             version = f"{json.dumps(methods, sort_keys=True)}|trained_through={rec.get('trained_through')}|refitted_at={rec.get('refitted_at')}"
             got = rec.get("logged_utc") or f"{rec['issued']}T01:30:00+00:00"  # older lines: the 07:00 IST run
             rain_w = "RAIN_0830" if rec.get("rain_window") == "0830" else "RAIN_UNKNOWN"  # unknown: never matched
@@ -170,16 +172,59 @@ def ingest_live_log(con, path=None):
                         if m in raw_rows and x is not None:
                             raw_rows[m].append((v, W.UNITS[v], w, label.isoformat(), _iso(s), _iso(e), None, d["lead"],
                                                 "issue", "raw", x, None, None, W.AGG_VERSION))
-            rid = _run(con, upstream_model="gfs+ecmwf+icon", model_name=name, model_version=version, served=1, **common)
+            rid = _run(con, upstream_model="gfs+ecmwf+icon", model_name=name, model_version=version, served=0 if shadow else 1, **common)
             if rid:
                 _values(con, rid, served_rows)
                 n += 1
-            for m, rows in raw_rows.items():
+            for m, rows in ({} if shadow else raw_rows).items():
                 rid = _run(con, upstream_model=SHORT[m], model_name=SHORT[m], model_version=None, served=0, **common)
                 if rid:
                     _values(con, rid, rows)
     con.commit()
     return {"issues": n}
+
+
+ERA5_API = "https://archive-api.open-meteo.com/v1/archive"
+
+
+def ingest_era5(con, days=21, today=None):
+    """ERA5 (reanalysis, never a station measurement) at every location, hourly so every window is exact. ERA5T comes
+    about 5 days behind and is replaced by final ERA5 later: a changed value is a new revision. The raw responses go to
+    the raw archive (kind 'era5')."""
+    from .. import archive_raw
+    today = today or dt.datetime.now(UTC).date()
+    start, end = today - dt.timedelta(days=days), today - dt.timedelta(days=5)
+    latest = {}
+    for r in con.execute("SELECT id, location_id, variable, accumulation_window, label_date, revision, value FROM"
+                         " weather_observations WHERE source = 'era5' ORDER BY revision"):
+        latest[(r[1], r[2], r[3], r[4])] = (r[0], r[5], r[6])
+    n = 0
+    for loc, lat, lon in archive_raw.locations():
+        params = dict(latitude=lat, longitude=lon, start_date=start.isoformat(), end_date=end.isoformat(), models="era5",
+                      hourly="temperature_2m,precipitation,relative_humidity_2m,wind_speed_10m,pressure_msl", timezone="GMT")
+        r, err = archive_raw._get(ERA5_API, params)
+        archive_raw.save("era5", ERA5_API, params, r, err, location=loc)
+        if r is None or r.status_code != 200:
+            continue
+        j = r.json()
+        for var, w, d, s, e, x, unit in W.derive(W.to_utc(j["hourly"]["time"], j.get("utc_offset_seconds")), j["hourly"]):
+            key = (loc, var, w, d.isoformat())
+            prev = latest.get(key)
+            if prev and abs(prev[2] - x) < 1e-6:
+                continue
+            rev = prev[1] + 1 if prev else 1
+            status, flags = synop.qc(var, x)
+            cur = con.execute(
+                "INSERT INTO weather_observations (source, source_category, station_id, location_id, variable, unit,"
+                " accumulation_window, label_date, period_start_utc, period_end_utc, value, qc_status, qc_flags, revision,"
+                " supersedes_id, raw_report_id, decoder_version, retrieval_time_utc) VALUES"
+                " ('era5', 'reanalysis', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)",
+                (f"era5:{loc}", loc, var, unit, w, d.isoformat(), _iso(s), _iso(e), x, status, flags, rev,
+                 prev[0] if prev else None, f"era5-{W.AGG_VERSION}", _now()))
+            latest[key] = (cur.lastrowid, rev, x)
+            n += 1
+    con.commit()
+    return {"observations": n}
 
 
 def ingest_ogimet(con, folder=None):

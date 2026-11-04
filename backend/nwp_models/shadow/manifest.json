@@ -1,0 +1,26 @@
+{
+ "trained_utc": "2026-11-04T14:53:40+00:00",
+ "trained_through": "2026-10-28",
+ "methods": [
+  "mos",
+  "lgbm",
+  "qrnn",
+  "transformer"
+ ],
+ "files": {
+  "tmax_mos.pickle": "bc1bf4e550e9a0f84e22c5566d6d1f14882c92f8d9cd3db9d06c81335f940839",
+  "tmax_lgbm.pickle": "6117c9225eaa7cc6aa799dfc4706eab817d5e358daa360b9db779ca7ab7595c5",
+  "tmax_qrnn.pickle": "56aa5b6838ffaa4caf2eb6a39089a3731b5216d811d96031c3b5ab6d91966e74",
+  "tmax_transformer.pickle": "b9f8e9230af41a00ffb7cca77c2e21071b58ea273ab03ba908e339151071b6ac",
+  "tmin_mos.pickle": "d024e222802d7b67dbb3755b5d25d0fe49d6ab2c7e86ac86ac0b0fd669674831",
+  "tmin_lgbm.pickle": "e02c69219304697980f8af642854ce3c0e0ef4a0d220735f281d270f9f3dd5b3",
+  "tmin_qrnn.pickle": "a51d58a2ac9d0d7c4286df706c39d26d9ecb9f9d5c5c6f4e11d05d40fed57584",
+  "tmin_transformer.pickle": "9eb57e5e66ebf346eb66da6ac3962067921b50484ce576ad4d9530da856f1faa",
+  "precip_mos.pickle": "dd189dbebc7d4f67d52d797e693324edae76670ddad75959b3fbb5db0304a3ea",
+  "precip_lgbm.pickle": "6b15fef9e0c98fb8da83a9a5b85b506bb4e3726998c004d1aeac49728d5a003e",
+  "precip_qrnn.pickle": "f2c6a948a77dd41f99af92b5827a7df46ade08edb65fa5d4003bb5175e8afeca",
+  "precip_transformer.pickle": "51ec05843968d7a32c3272aaae3cb031c842cdee4756f4c3ace8ab3284ca85a7"
+ },
+ "code_commit": "e283f3f",
+ "note": "shadow only: archived and verified, never served"
+}

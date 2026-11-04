@@ -85,7 +85,7 @@ Output: `data_quality_reports` for the date, rendered on the dashboard status st
 | Blocked CV (train on all other two-month blocks), stations, EMOS | Tmax CRPS 1.193, Tmin 0.615 | `research/results/paper_tables.md:12, 20` |
 | **Static** model: trained to 2025-12-31, applied to 2026-01-01 … 10-28 (10 months), stations, EMOS | Tmax CRPS 1.174, Tmin 0.649; served calibrated Tmax 0.854, 80% coverage 0.76 | `paper_tables.md:42, 50`; `served.json` `holdout_2026_calibrated` |
 | **Quarterly expanding** retraining, 2025-01-01 … 2026-10-28, stations | EMOS Tmax 1.118, Tmin 0.688 (ERA5 climatology 0.685) | `metrics.json` `rolling_origin.vs_station` |
-| **Weekly** retraining (the current `REFIT_DAYS = 7`, `research/update.py:27`) | **No experiment exists** | — |
+| **Weekly** retraining (the former automatic `REFIT_DAYS = 7`) | Run on 4 November 2026: see §3.3 results. Weekly refits made Tmax **worse** | `research/results/runs/cadence.json` |
 
 **What this shows**
 
@@ -121,9 +121,27 @@ To run after approval. Cheap: EMOS only, minutes.
    - seasonal ±45-day EMOS.
 3. **Comparison:** paired daily CRPS differences against the static arm; DM with Newey–West lag 7 and block-bootstrap CI; Holm across arms.
 4. **Also compare:** extreme-rain Brier (≥ 35.5 and ≥ 64.5 mm) and 80% coverage.
-5. **Decision rule:**
+5. **Results** (run on 4 November 2026 on `paper_v1`; uncalibrated EMOS; 99-level CRPS at the three stations; difference against static with 95% CI and Holm p; `research/results/runs/cadence.json`):
+
+   | Arm | Tmax CRPS | minus static | Tmin CRPS | minus static |
+   |---|---|---|---|---|
+   | Static (trained to 2025-12-24) | 1.132 | — | 0.629 | — |
+   | Quarterly expanding | 1.178 | +0.046 (+0.035, +0.058), p < 0.001 | 0.628 | −0.001, p = 0.91 |
+   | Monthly expanding | 1.182 | +0.051, p < 0.001 | 0.626 | −0.003, p = 0.31 |
+   | Weekly expanding | 1.183 | +0.051, p < 0.001 | 0.626 | −0.003, p = 0.58 |
+   | Sliding 365 days | 1.337 | +0.207, p < 0.001 | **0.600** | **−0.029** (−0.039, −0.018), p < 0.001 |
+   | Seasonal ±45 days | 1.171 | +0.040, p = 0.001 | 0.632 | +0.003, p = 0.91 |
+
+   **What it shows:**
+   - For Tmax, **every** refit during 2026 was significantly worse at the stations than keeping the model trained to 2025. The temperature model learns ERA5 at 14 points, so new ERA5 data can pull it away from the stations; an ECMWF upgrade inside the period (IFS Cycle 50R1, May 2026, S4) is a possible contributor. This is not tested here.
+   - For Tmin, only the 365-day sliding window helped.
+   - The former automatic weekly refit would have degraded the daytime-high forecast farmers see.
+   - These are uncalibrated EMOS numbers; the served pack adds the station PIT map, so a candidate must be judged as the full served pack (the gate in §4).
+
+6. **Decision rule:**
    - adopt the cheapest cadence that is non-inferior to the best arm (margins in §4.3);
-   - if no arm differs (likely, given §3.1 and the power analysis), choose **quarterly** for simplicity, with seasonal timing.
+   - if no arm differs, choose **quarterly** for simplicity, with seasonal timing.
+   - **Applied to the results:** keep the static Tmax model; test a 365-day sliding-window Tmin as a gated challenger. No automatic cadence is safe; every refit goes through the gate.
 
 ### 3.4 Adding operational data to training
 

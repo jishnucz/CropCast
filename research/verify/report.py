@@ -169,7 +169,8 @@ def drift(con, today=None):
     today = today or (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=5, minutes=30)).date()
     raised = []
     # a station that stopped reporting: no observation for 3 days
-    for loc, last in con.execute("SELECT location_id, MAX(label_date) FROM weather_observations GROUP BY location_id"):
+    for loc, last in con.execute("SELECT location_id, MAX(label_date) FROM weather_observations WHERE source = 'ogimet'"
+                                 " GROUP BY location_id"):
         if (today - dt.date.fromisoformat(last)).days > 3:
             _alert(con, "station_silent", "amber", f"{loc} since {last}", {"last_observation": last}); raised.append(loc)
     # the provider returned a different grid cell for a location and model

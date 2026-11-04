@@ -5,12 +5,14 @@ import { useEffect, useState } from "react";
 import { getJSON } from "../api";
 
 const MODEL = { served: "CropCast (what the app showed)", gfs_seamless: "GFS, uncorrected", ecmwf_ifs025: "ECMWF, uncorrected",
-  icon_seamless: "ICON, uncorrected" };
+  icon_seamless: "ICON, uncorrected", "shadow:mos": "Linear MOS (research only, no station calibration)",
+  "shadow:lgbm": "LightGBM (research only, no station calibration)", "shadow:qrnn": "Quantile neural network (research only, no station calibration)",
+  "shadow:transformer": "Transformer (research only, no station calibration)" };
 const VAR = {
   "precip|RAIN_0830": "Rain, 08:30 to 08:30 IST (mm)", "tmax|TMAX_SYNOP12": "Daytime high, to 17:30 IST (°C)",
-  "tmin|TMIN_SYNOP03": "Night low, to 08:30 IST (°C)", "rh|INST_12UTC": "Humidity at 17:30 IST (%)", "wind|INST_12UTC": "Wind at 17:30 IST (m/s)",
+  "tmin|TMIN_SYNOP03": "Night low, to 08:30 IST (°C)", "tmax|TMAX_ISTDAY": "Daytime high, calendar day (°C)",
+  "tmin|TMIN_ISTDAY": "Night low, calendar day (°C)", "rh|INST_12UTC": "Humidity at 17:30 IST (%)", "wind|INST_12UTC": "Wind at 17:30 IST (m/s)",
 };
-const SHORT = { tmax: "Daytime high", tmin: "Night low", precip: "Rain", rh: "Humidity", wind: "Wind" };
 const name = (m) => MODEL[m] || (m?.startsWith("legacy:") ? `Earlier model (${m.slice(7)})` : m);
 const n1 = (x) => (x == null ? "–" : x.toFixed(1));
 const STATIONS = ["Palakkad", "Thrissur", "Coimbatore"];
@@ -23,7 +25,7 @@ function Yesterday({ day }) {
       {rows.map((o) => (
         <div className="panel" key={`${o.variable}${o.window}`}><div className="panel-body stack">
           <strong>{VAR[`${o.variable}|${o.window}`]}</strong>
-          <div>Measured: <strong>{n1(o.observed)}</strong> <span className="muted">({o.category === "rain_gauge" ? "rain gauge" : "station"}{o.revision > 1 ? `, corrected report ${o.revision}` : ""})</span></div>
+          <div>{o.category === "reanalysis" ? "ERA5 estimate" : "Measured"}: <strong>{n1(o.observed)}</strong> <span className="muted">({o.category === "rain_gauge" ? "rain gauge" : o.category === "reanalysis" ? "reanalysis" : "station"}{o.revision > 1 ? `, corrected report ${o.revision}` : ""})</span></div>
           {o.forecasts.length ? (
             <table className="table"><tbody>{o.forecasts.map((f, i) => (
               <tr key={i}><td>{name(f.model_name)}{f.match_class !== "exact" ? " *" : ""}</td><td className="r">{n1(f.value)}</td>
@@ -36,7 +38,7 @@ function Yesterday({ day }) {
 }
 
 function Summary({ data, approx }) {
-  const rows = (data?.rows || []).filter((r) => VAR[`${r.variable}|${r.variable === "precip" ? "RAIN_0830" : r.variable === "tmax" ? "TMAX_SYNOP12" : r.variable === "tmin" ? "TMIN_SYNOP03" : "INST_12UTC"}`]);
+  const rows = (data?.rows || []).filter((r) => VAR[`${r.variable}|${r.accumulation_window}`]);  // one window per row, never pooled
   if (!rows.length) return null;
   return (
     <div className="scroll-x">
@@ -46,7 +48,7 @@ function Summary({ data, approx }) {
           const hidden = r.sample_rule === "hidden";
           return (
             <tr key={i} style={r.sample_rule === "early" ? { color: "var(--ink-3)" } : undefined}>
-              <td>{name(r.model_name)}{approx ? " *" : ""}</td><td>{SHORT[r.variable] || r.variable}</td><td className="r">{r.n_days}</td>
+              <td>{name(r.model_name)}{approx ? " *" : ""}</td><td>{VAR[`${r.variable}|${r.accumulation_window}`]}</td><td className="r">{r.n_days}</td>
               <td className="r">{hidden ? "–" : `${n1(r.mae)}${r.mae_ci ? ` (${n1(r.mae_ci[0])}–${n1(r.mae_ci[1])})` : ""}`}</td>
               <td className="r">{hidden ? "–" : `${r.bias > 0 ? "+" : ""}${n1(r.bias)}`}</td>
               <td className="r">{hidden || r.coverage80 == null ? "–" : `${Math.round(r.coverage80 * 100)}%`}</td>
@@ -60,23 +62,30 @@ function Summary({ data, approx }) {
 export default function LiveRecord() {
   const [st, setSt] = useState(null);
   const [loc, setLoc] = useState("Palakkad");
+  const [ref, setRef] = useState("ogimet");
   const [day, setDay] = useState(null);
   const [exact, setExact] = useState(null);
   const [approx, setApprox] = useState(null);
   useEffect(() => { getJSON("/api/verify/status").then(setSt).catch(() => setSt(false)); }, []);
   useEffect(() => {
-    getJSON(`/api/verify/daily?location=${loc}`).then(setDay).catch(() => setDay(null));
-    getJSON(`/api/verify/summary?lead=1&lead_type=issue&location=${loc}&group_by=model_name,variable`).then(setExact).catch(() => setExact(null));
-    getJSON(`/api/verify/summary?lead=1&lead_type=issue&location=${loc}&match_class=TEMP_DAY_APPROX&group_by=model_name,variable`).then(setApprox).catch(() => setApprox(null));
-  }, [loc]);
+    getJSON(`/api/verify/daily?location=${loc}&reference=${ref}`).then(setDay).catch(() => setDay(null));
+    getJSON(`/api/verify/summary?lead=1&lead_type=issue&location=${loc}&reference=${ref}&group_by=model_name,variable,accumulation_window`).then(setExact).catch(() => setExact(null));
+    if (ref === "ogimet") getJSON(`/api/verify/summary?lead=1&lead_type=issue&location=${loc}&match_class=TEMP_DAY_APPROX&group_by=model_name,variable,accumulation_window`).then(setApprox).catch(() => setApprox(null));
+    else setApprox(null);  // ERA5 is hourly: the served IST-day temperature is compared on its exact window
+  }, [loc, ref]);
+  const locs = ref === "era5" ? Object.keys(st?.record_start || {}) : STATIONS;
   if (st === false) return null;
   return (
     <section className="section">
       <div className="section-head"><h2>The live record</h2>
         <p>Every forecast is saved when it is made and checked against the IMD station report when that arrives. Nothing is filled in: a forecast waits for its report.
           {st && ` Record since ${st.record_start?.[loc] || "–"} at ${loc}; ${st.verified.toLocaleString()} forecasts checked so far, ${st.awaiting.toLocaleString()} waiting for their report; ${st.runs_archived.toLocaleString()} model runs archived.`}</p></div>
-      <div className="chip-row" role="group" aria-label="Station">
-        {STATIONS.map((s) => <button key={s} className="chip" aria-pressed={s === loc} onClick={() => setLoc(s)}>{s}</button>)}
+      <div className="chip-row" role="group" aria-label="Checked against">
+        <button className="chip" aria-pressed={ref === "ogimet"} onClick={() => { setRef("ogimet"); if (!STATIONS.includes(loc)) setLoc("Palakkad"); }}>IMD station reports</button>
+        <button className="chip" aria-pressed={ref === "era5"} onClick={() => setRef("era5")}>ERA5 reanalysis, every location (a model estimate, not a measurement)</button>
+      </div>
+      <div className="chip-row" role="group" aria-label="Location" style={{ marginTop: 8 }}>
+        {locs.map((s) => <button key={s} className="chip" aria-pressed={s === loc} onClick={() => setLoc(s)}>{s}</button>)}
       </div>
       {day && <><h3 style={{ marginTop: 14 }}>Yesterday ({day.date}): what was forecast the day before, and what the station measured</h3><Yesterday day={day} /></>}
       <h3 style={{ marginTop: 18 }}>So far, one day ahead</h3>

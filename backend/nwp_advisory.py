@@ -687,6 +687,58 @@ def forecast(location=None, season=None, sowing_date=None, lat=None, lon=None, c
     return out
 
 
+_shadow = {}
+
+
+def log_shadow(location):
+    """Shadow forecasts (research/shadow.py: MOS, LightGBM, QRNN, Transformer) for a verified location, logged with
+    source 'shadow' for verification only; never returned to the app. Uses the same NWP inputs as forecast() (the
+    30-minute cache, so no new downloads right after the scheduled forecast)."""
+    folder = MODELS_DIR / "shadow"
+    man = folder / "manifest.json"
+    if not man.exists():
+        return 0
+    key = man.stat().st_mtime
+    if _shadow.get("key") != key:
+        m = json.loads(man.read_text(encoding="utf-8"))
+        _shadow.clear()
+        _shadow.update(key=key, meta=m, models={f[:-7]: pickle.loads((folder / f).read_bytes()) for f in m["files"]})
+    s = _load()
+    loc = s["locs"].loc[location]
+    raw, _ = _fetch(loc.latitude, loc.longitude)
+    today = pd.Timestamp(today_ist())
+    raw = raw[[1 <= (d - today).days <= 6 for d in raw.index]]
+    for m in s["meta"]["sources"]:  # shadow rain models learned gauge rain on the 08:30 window, like the served one
+        raw[f"precip_{m}"] = raw[f"precip0830_{m}"]
+    X = raw.copy()  # same features as forecast() for a verified location
+    X["lead"] = [(d - today).days for d in raw.index]
+    X["doy"] = np.minimum(raw.index.dayofyear, 365)
+    X["sin_doy"], X["cos_doy"] = np.sin(2 * np.pi * X.doy / 365), np.cos(2 * np.pi * X.doy / 365)
+    X["latitude"], X["longitude"], X["elevation_m"] = loc.latitude, loc.longitude, loc.elevation_m
+    for v in ("tmax", "tmin", "precip"):
+        X[f"clim_mean_{v}"] = [s["clim"].loc[(location, d), f"clim_mean_{v}"] for d in X.doy]
+    lines = []
+    for method in _shadow["meta"]["methods"]:
+        days = [{"date": d.date().isoformat(), "lead": int(X.lead.iloc[k]), "quantiles": {}, "q19": {}} for k, d in enumerate(raw.index)]
+        for v in ("tmax", "tmin", "precip"):
+            model = _shadow["models"].get(f"{v}_{method}")
+            ok = X[[f"{v}_{m}" for m in s["meta"]["sources"]]].notna().all(axis=1).values
+            if model is None or not ok.any():
+                continue
+            q = np.full((len(X), 19), np.nan)
+            q[ok] = model.predict(X[ok])
+            for k, day in enumerate(days):
+                if ok[k]:
+                    day["q19"][v] = [round(float(x), 3) for x in q[k]]
+                    day["quantiles"][v] = {"p50": float(q[k][9])}
+        lines.append(json.dumps({"location": location, "issued": today.date().isoformat(), "rain_window": "0830",
+                                 "source": "shadow", "method": method, "trained_through": _shadow["meta"]["trained_through"],
+                                 "logged_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "days": days}) + "\n")
+    with _log_lock, open(LOG, "a", encoding="utf-8") as f:
+        f.writelines(lines)
+    return len(lines)
+
+
 def calendar(season):
     """Rice stage calendar used for the stage-hazard mapping (days counted from sowing)."""
     cal = _load()["calendar"]
