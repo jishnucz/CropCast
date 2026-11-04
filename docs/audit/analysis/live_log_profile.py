@@ -1,7 +1,7 @@
 """Read-only profile of backend/live_log.jsonl for the audit (Q_current_state_audit.md, risks 3, 8, 11).
 
-Reads the log line by line; writes only docs/audit/scratch/live_log_profile.json.
-Run from the repository root:  python -B docs/audit/scratch/live_log_profile.py
+Reads the log line by line; writes only docs/audit/analysis/live_log_profile.json.
+Run from the repository root:  python -B docs/audit/analysis/live_log_profile.py
 """
 import collections
 import json

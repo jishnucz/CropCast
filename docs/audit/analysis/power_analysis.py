@@ -8,13 +8,13 @@ Inputs (all existing, nothing is refitted):
   research/data/raw/oof_rain0830_stations.npz  IMD-trained rain on the 08:30-08:30 window (research.rain_truth)
   research/data/raw/oof_served_stations.npz  the served forecast, out of sample (research.served)
   research/data/pairs.csv.gz                station observations (stn_tmax, stn_tmin, stn_precip)
-Output: docs/audit/scratch/power_analysis.json (and a printed summary).
+Output: docs/audit/analysis/power_analysis.json (and a printed summary).
 
 Method: per day, the mean CRPS difference d_t between two models over all station rows of that day (as in
 research.evaluate.significance); long-run variance by Newey-West with lag 7 (as research.metrics.diebold_mariano);
 days needed for a two-sided test at alpha with power 1-beta: n = ((z_{1-alpha/2} + z_{1-beta}) * sigma_LR / delta)^2.
 This assumes the effect and the day-to-day variability stay as in 2024-2026.
-Run from the repository root:  python -B docs/audit/scratch/power_analysis.py
+Run from the repository root:  python -B docs/audit/analysis/power_analysis.py
 """
 import json
 from pathlib import Path

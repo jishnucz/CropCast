@@ -114,7 +114,7 @@ The rules depend on how fast uncertainty shrinks with autocorrelated daily data.
 
 **Justification**
 
-- **Effective sample size.** With lag-1 autocorrelation ρ, n_eff ≈ n (1 − ρ)/(1 + ρ). The daily score differences at the stations have ρ = 0.3–0.7 for temperature and about 0–0.3 for rain (`docs/audit/scratch/power_analysis.json`).
+- **Effective sample size.** With lag-1 autocorrelation ρ, n_eff ≈ n (1 − ρ)/(1 + ρ). The daily score differences at the stations have ρ = 0.3–0.7 for temperature and about 0–0.3 for rain (`docs/audit/analysis/power_analysis.json`).
 - **For n = 30 days and ρ = 0.5**, n_eff ≈ 10. A daily absolute-error spread of about 1 °C then gives a 95% half-width of about 1.96 / √10 ≈ 0.6 °C on an MAE of about 1.2–1.6 °C: usable only as an early indication.
 - **At 90 days**, about ±0.36 °C.
 

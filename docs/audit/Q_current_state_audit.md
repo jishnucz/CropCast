@@ -24,8 +24,8 @@ Everything in this document is read from the repository. External facts are cite
 | `git status --short`, `git log --oneline` | The working tree is mostly uncommitted (last commit `0089022`). |
 | `schtasks /query`, `Get-ScheduledTask` (query only) | The scheduled task's state (§4, risk 3). |
 | `python -B -m research.metrics` | `metrics self-check ok`. Writes nothing (`research/metrics.py:90-104`). |
-| `python -B docs/audit/scratch/live_log_profile.py` | Profile of `backend/live_log.jsonl`, written to `docs/audit/scratch/live_log_profile.json`. |
-| `python -B docs/audit/scratch/power_analysis.py` | Days needed to separate models, written to `docs/audit/scratch/power_analysis.json`. Uses the saved out-of-fold forecasts; refits nothing. |
+| `python -B docs/audit/analysis/live_log_profile.py` | Profile of `backend/live_log.jsonl`, written to `docs/audit/analysis/live_log_profile.json`. |
+| `python -B docs/audit/analysis/power_analysis.py` | Days needed to separate models, written to `docs/audit/analysis/power_analysis.json`. Uses the saved out-of-fold forecasts; refits nothing. |
 
 `-B` stops Python writing bytecode into the repository.
 
@@ -243,7 +243,7 @@ Fix: every metric carries `reference_source`, `reference_category` and `baseline
 
 ### Risk 8. The live log: **CONFIRMED**
 
-From `docs/audit/scratch/live_log_profile.json`, read 2026-11-04 about 15:30:
+From `docs/audit/analysis/live_log_profile.json`, read 2026-11-04 about 15:30:
 
 - **Volume.** 3,300 lines, 28.6 MB, 8.7 KB per line; 1 torn line from before the log lock.
 - **Sources.** 1,651 lines have **no `source` field** (old format, issued 2026-10-29 to 11-03); 1,608 `app`, 38 `scheduled`, 2 `push`. Since 2026-11-03 scheduled lines are distinguishable.
@@ -259,7 +259,7 @@ From `docs/audit/scratch/live_log_profile.json`, read 2026-11-04 about 15:30:
 
 ### Risk 9. Statistical power: **CONFIRMED and quantified**
 
-**Method.** `docs/audit/scratch/power_analysis.py` reuses the saved out-of-fold station forecasts:
+**Method.** `docs/audit/analysis/power_analysis.py` reuses the saved out-of-fold station forecasts:
 
 - `oof_stations.npz` for temperature; `oof_rain0830_stations.npz` for rain on the gauge window; `oof_served_stations.npz` for the served forecast.
 - For each pair of models: the daily mean CRPS difference over the three stations and six leads (as `evaluate.significance` does).
