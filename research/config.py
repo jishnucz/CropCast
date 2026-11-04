@@ -1,4 +1,5 @@
 """Shared settings for the NWP post-processing study."""
+import os
 from pathlib import Path
 
 import pandas as pd
@@ -10,6 +11,18 @@ PROCESSED = ROOT / "data"            # tracked compact datasets
 RESULTS = ROOT / "results"
 FIGURES = ROOT / "figures"
 MODELS_DIR = REPO / "backend" / "nwp_models"
+OOF_DIR = RAW  # out-of-fold forecasts the evaluation scripts save for research.paper_tables
+# Reproduction (python -m research.reproduce): CROPCAST_DATASET=<name> makes the paper's scripts read a frozen copy of
+# the tables (research.freeze) and write only to a workspace (CROPCAST_RESULTS, default research/results/reproduced/
+# <name>), so the live results and models are never touched and the published numbers stay reproducible after the
+# daily update has rebuilt the live pairs (audit Q, risk 5).
+DATASET = os.environ.get("CROPCAST_DATASET")
+DATA_DIR = ROOT / "datasets" / DATASET if DATASET else PROCESSED
+if DATASET:
+    RESULTS = Path(os.environ.get("CROPCAST_RESULTS") or ROOT / "results" / "reproduced" / DATASET)
+    FIGURES, MODELS_DIR, OOF_DIR = RESULTS / "figures", RESULTS / "models", RESULTS / "raw"
+PAIRS = DATA_DIR / "pairs.csv.gz"
+HOLDOUT = ("2026-01-01", "2026-10-28")  # the paper's clean hold-out, closed: later days never join it
 
 TZ = "Asia/Kolkata"
 NWP_MODELS = ["gfs_seamless", "ecmwf_ifs025", "icon_seamless"]

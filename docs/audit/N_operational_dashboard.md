@@ -96,7 +96,7 @@ Plus `DecisionRecord` **[new]**: live go/check/avoid outcomes per job against th
 - model (several allowed);
 - lead (with its definition);
 - location;
-- **reference dataset**: station SYNOP, rain gauge, IMD gridded, ERA5 reanalysis, IMERG satellite, NASA POWER;
+- **reference dataset**: station SYNOP, rain gauge, IMD gridded, ERA5 reanalysis, IMERG satellite (NASA POWER is MERRA-2/GEOS-IT model output, so it is not offered as a reference);
 - **archive class**: `as_issued` by default, `backfilled`, or `reconstruction`;
 - **match class**: `exact` or `TEMP_DAY_APPROX`.
 

@@ -17,23 +17,23 @@ import pandas as pd
 from scipy import stats
 
 from . import metrics as M
-from .config import MODELS_DIR, PROCESSED, RAW, RESULTS, VARS
+from .config import DATA_DIR, HOLDOUT, MODELS_DIR, OOF_DIR, PAIRS, RESULTS, VARS
 from .evaluate import LV, _finite
 
-BULLETINS = PROCESSED / "kau_bulletin_forecasts.csv"
+BULLETINS = DATA_DIR / "kau_bulletin_forecasts.csv"
 KEY = ["location", "date", "lead"]
 RAIN_EVENTS = {"rain_day_2.5": 2.5, "rain_35": 35.5, "heavy_rain_64": 64.5}  # IMD rainy day; heavy; very heavy
 
 
 def load():
-    z = np.load(RAW / "oof_stations.npz")
+    z = np.load(OOF_DIR / "oof_stations.npz")
     idx = pd.DataFrame({"date": pd.to_datetime(z["date"]), "location": z["location"], "lead": z["lead"]})
     q = {k: z[k] for k in z.files if "__" in k}
     # Rain on the gauges' 08:30-08:30 window, from IMD-trained models (research.rain_truth: out-of-fold to 2025, then the
     # clean 2026 hold-out). The calendar-day ERA5-trained rain forecasts are not used against gauges or bulletins:
     # their window differs from the truth's by 8.5 hours.
     rain_raw = np.full(len(idx), np.nan)
-    f = RAW / "oof_rain0830_stations.npz"
+    f = OOF_DIR / "oof_rain0830_stations.npz"
     for k in [k for k in q if k.startswith("precip__")]:
         q[k] = np.full_like(q[k], np.nan)
     if f.exists():
@@ -45,7 +45,7 @@ def load():
             a[pos["index"].values] = r[k][pos.j.values]
             q[k] = a
         rain_raw[pos["index"].values] = r["raw_mean"][pos.j.values]
-    pairs = pd.read_csv(PROCESSED / "pairs.csv.gz", parse_dates=["date"],
+    pairs = pd.read_csv(PAIRS, parse_dates=["date"],
                         usecols=KEY + [f"obs_{v}" for v in VARS] + [f"stn_{v}" for v in VARS] + ["imd_precip"]
                         + [f"{v}_{s}" for v in VARS for s in ("gfs", "ecmwf", "icon")]
                         + [f"precip0830_{s}" for s in ("gfs", "ecmwf", "icon")])
@@ -53,7 +53,7 @@ def load():
     assert len(df) == len(idx), "out-of-fold rows do not match pairs"
     df["raw_mean_precip0830"] = rain_raw
     # the forecast the app serves (research.served: EMOS, station-calibrated where that verified better), out of sample
-    f = RAW / "oof_served_stations.npz"
+    f = OOF_DIR / "oof_served_stations.npz"
     if f.exists():
         z = np.load(f)
         for v in VARS:
@@ -97,11 +97,11 @@ def station_rain(df, q):
     (out of fold to 2025, then the clean 2026 hold-out), the raw ensemble on the same window and ERA5 climatology of
     daily totals. Replaces the calendar-day rain of metrics.json vs_station, whose window differs from the gauge's by
     8.5 h (docs/audit/Q_current_state_audit.md, risk 7)."""
-    clim = np.load(RAW / "oof_stations.npz")["precip__climatology"].astype(float)  # same row order as df (load())
+    clim = np.load(OOF_DIR / "oof_stations.npz")["precip__climatology"].astype(float)  # same row order as df (load())
     raw = np.quantile(df[[f"precip0830_{s}" for s in ("gfs", "ecmwf", "icon")]].values, LV, axis=1).T
     y = df.stn_precip.values
     out = {}
-    for name, period in (("cv", df.date <= "2025-12-31"), ("holdout_2026", df.date >= "2026-01-01")):
+    for name, period in (("cv", df.date < HOLDOUT[0]), ("holdout_2026", (df.date >= HOLDOUT[0]) & (df.date <= HOLDOUT[1]))):
         k = period.values & ~np.isnan(y) & ~np.isnan(q["precip__emos"][:, 0]) & ~np.isnan(raw[:, 0])
         fc = {m: q[f"precip__{m}"][k].astype(float) for m in RAIN_METHODS} | {"raw_ens": raw[k], "climatology": clim[k]}
         crps = {m: M.qs_crps(y[k], f, LV) for m, f in fc.items()}

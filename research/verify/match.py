@@ -88,10 +88,12 @@ def _match_reference(con, now, ref, locs):
          " fv.probabilities_json, fr.location_id FROM forecast_values fv JOIN forecast_runs fr ON fr.id = fv.forecast_run_id"
          f" WHERE {where}NOT EXISTS (SELECT 1 FROM verification_status_history h WHERE h.forecast_value_id = fv.id AND"
          "  h.reference_source = ? AND h.id = (SELECT MAX(id) FROM verification_status_history WHERE forecast_value_id ="
-         "  fv.id AND reference_source = ?) AND h.status = 'rejected' AND h.reason = 'no_observation')")
+         "  fv.id AND reference_source = ?) AND (h.status = 'rejected' AND h.reason = 'no_observation' OR h.status = 'verified'"
+         "  AND fv.label_date < ?))")  # verified more than 100 days ago: no revision expected any more (ERA5 final ~3 months)
     counts = {"verified": 0, "awaiting": 0, "rejected": 0, "revised": 0}
     stamp = now.isoformat(timespec="seconds")
-    for fv in con.execute(q, (*(locs or ()), ref, ref)).fetchall():
+    settled = (now - dt.timedelta(days=100)).date().isoformat()
+    for fv in con.execute(q, (*(locs or ()), ref, ref, settled)).fetchall():
         ow = obs_window(fv["accumulation_window"], ref)
         if not ow:
             continue

@@ -25,7 +25,7 @@ import numpy as np
 import pandas as pd
 
 from . import metrics as M
-from .config import EVENTS, FIGURES, MODELS_DIR, PROCESSED, RESULTS, STATIONS, VARS
+from .config import EVENTS, FIGURES, HOLDOUT, MODELS_DIR, OOF_DIR, PAIRS, RESULTS, STATIONS, VARS
 from .emos import EMOS, SRC, WET, cdf, ppf
 from .evaluate import fit_frame, folds, window0830
 
@@ -251,10 +251,10 @@ def evaluate(df):
                 mu[sub][test], sd[sub][test] = EMOS(v, sub).fit(train).params(rows[test])
         full = SUBSETS[0]
         # clean forward test: trained before 2026, applied to 2026
-        chrono = (pd.to_datetime(rows.date) >= "2026-01-01").values
+        chrono = ((pd.to_datetime(rows.date) >= HOLDOUT[0]) & (pd.to_datetime(rows.date) <= HOLDOUT[1])).values
         mu_c, sd_c = np.full(len(rows), np.nan), np.full(len(rows), np.nan)
         if chrono.any():
-            m = EMOS(v).fit(fit_frame(df[df.date < "2026-01-01"], v))
+            m = EMOS(v).fit(fit_frame(df[df.date < HOLDOUT[0]], v))
             mu_c[chrono], sd_c[chrono] = m.params(rows[chrono])
         y = rows[f"stn_{v}"].values
         season = season_of(rows.date)
@@ -336,9 +336,8 @@ def evaluate(df):
         print(f"served {v}: raw CRPS {res['cv_raw']['crps']:.3f} -> calibrated {res['cv_calibrated_loso']['crps']:.3f}, "
               f"cover80 {res['cv_raw']['coverage80']:.2f} -> {res['cv_calibrated_loso']['coverage80']:.2f} ({res['runtime_s']} s)", flush=True)
     # out-of-sample forecasts at the stations as served (calibrated where that verified better), for research.paper_tables
-    from .config import RAW
     use = set(calibrate_which(out))
-    np.savez_compressed(RAW / "oof_served_stations.npz", **{f"{v}__{k}": a for v, d in saved.items() for k, a in d.items()
+    np.savez_compressed(OOF_DIR / "oof_served_stations.npz", **{f"{v}__{k}": a for v, d in saved.items() for k, a in d.items()
                                                             if k in ("date", "location", "lead")},
                         **{f"{v}__served": (d["cal"] if v in use else d["raw"]) for v, d in saved.items()})
     return out, deploy_u
@@ -431,7 +430,7 @@ def main(argv=None):
     ap.add_argument("--deploy", action="store_true", help="refit and deploy only (keeps the calibration maps)")
     a = ap.parse_args(argv)
     self_check()
-    df = pd.read_csv(PROCESSED / "pairs.csv.gz", parse_dates=["date"]).reset_index(drop=True)
+    df = pd.read_csv(PAIRS, parse_dates=["date"]).reset_index(drop=True)
     df["sin_doy"], df["cos_doy"] = np.sin(2 * np.pi * df.doy / 365), np.cos(2 * np.pi * df.doy / 365)
     from . import registry
     if a.deploy:

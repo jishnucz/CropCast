@@ -701,6 +701,8 @@ def log_shadow(location):
     key = man.stat().st_mtime
     if _shadow.get("key") != key:
         m = json.loads(man.read_text(encoding="utf-8"))
+        if not all((folder / f).exists() for f in m["files"]):
+            return 0  # models not trained on this machine: python -m research.shadow train
         _shadow.clear()
         _shadow.update(key=key, meta=m, models={f[:-7]: pickle.loads((folder / f).read_bytes()) for f in m["files"]})
     s = _load()

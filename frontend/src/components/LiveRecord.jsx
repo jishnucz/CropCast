@@ -13,6 +13,9 @@ const VAR = {
   "tmin|TMIN_SYNOP03": "Night low, to 08:30 IST (°C)", "tmax|TMAX_ISTDAY": "Daytime high, calendar day (°C)",
   "tmin|TMIN_ISTDAY": "Night low, calendar day (°C)", "rh|INST_12UTC": "Humidity at 17:30 IST (%)", "wind|INST_12UTC": "Wind at 17:30 IST (m/s)",
 };
+const ALERT = { station_silent: "Station stopped reporting", grid_cell_changed: "Model grid cell changed",
+  model_missing: "Model run missing from the archive", bias_shift: "Forecast bias shifted",
+  coverage_drift: "The 80% range no longer holds 70–90% of the time" };
 const name = (m) => MODEL[m] || (m?.startsWith("legacy:") ? `Earlier model (${m.slice(7)})` : m);
 const n1 = (x) => (x == null ? "–" : x.toFixed(1));
 const STATIONS = ["Palakkad", "Thrissur", "Coimbatore"];
@@ -91,6 +94,12 @@ export default function LiveRecord() {
       <h3 style={{ marginTop: 18 }}>So far, one day ahead</h3>
       <Summary data={exact} />
       <Summary data={approx} approx />
+      {st?.alerts?.length > 0 && <>
+        <h3 style={{ marginTop: 18 }}>Checks that need a look</h3>
+        <ul className="stack" style={{ paddingLeft: 18 }}>{st.alerts.map((a, i) => (
+          <li key={i}><span className={`tag ${a.level === "red" ? "tag-heat" : "tag-caution"}`}>{a.level === "red" ? "Act" : "Watch"}</span>{" "}
+            {ALERT[a.kind] || a.kind}: {a.subject} <span className="muted">(since {a.raised_utc.slice(0, 10)})</span></li>))}</ul>
+      </>}
       <p className="muted" style={{ marginTop: 8 }}>
         Typical error is the mean absolute error, with its 95% range once there are enough days. Rows appear after 30 days and are grey until 90.
         A ranking between two models needs at least 90 days and a significant paired test; some differences take years to show (audit Q, risk 9).

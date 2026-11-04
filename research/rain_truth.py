@@ -15,7 +15,7 @@ import time
 import numpy as np
 import pandas as pd
 
-from .config import EVENTS, PROCESSED, RESULTS
+from .config import DATA_DIR, EVENTS, HOLDOUT, OOF_DIR, PAIRS, RESULTS
 from .evaluate import LV, SRC, _finite, configure, event_scores, folds, make, significance, summarize, window0830
 
 METHODS = ["mos", "emos", "lgbm", "qrnn", "transformer"]
@@ -25,9 +25,9 @@ RAIN_EVENTS = {k: e for k, e in EVENTS.items() if e[0] == "precip"}
 def main():
     configure()
     t0 = time.time()
-    full = pd.read_csv(PROCESSED / "pairs.csv.gz", parse_dates=["date"])
+    full = pd.read_csv(PAIRS, parse_dates=["date"])
     full["sin_doy"], full["cos_doy"] = np.sin(2 * np.pi * full.doy / 365), np.cos(2 * np.pi * full.doy / 365)
-    clim = pd.read_csv(PROCESSED / "climatology.csv.gz")
+    clim = pd.read_csv(DATA_DIR / "climatology.csv.gz")
     cq = lambda d: d[["location", "doy"]].merge(clim, on=["location", "doy"], how="left")[
         [f"clim_q{q:.2f}_precip" for q in LV]].values
     # common sample: IMD rain and NWP rain on both windows, so every arm is scored on the same rows
@@ -78,8 +78,8 @@ def main():
 
     # clean forward test: train on IMD 2024-2025 (08:30 window), forecast 2026, score against the stations (Ogimet)
     w_all = window0830(full)
-    tr = w_all[w_all.imd_precip.notna() & (w_all.date < "2026-01-01")].assign(obs_precip=lambda d: d.imd_precip)
-    te = w_all[(w_all.date >= "2026-01-01") & w_all.stn_precip.notna()].reset_index(drop=True)
+    tr = w_all[w_all.imd_precip.notna() & (w_all.date < HOLDOUT[0])].assign(obs_precip=lambda d: d.imd_precip)
+    te = w_all[(w_all.date >= HOLDOUT[0]) & (w_all.date <= HOLDOUT[1]) & w_all.stn_precip.notna()].reset_index(drop=True)
     chrono = {}
     if len(te) >= 30:
         chrono = {"raw_ens0830": np.quantile(te[[f"precip_{s}" for s in SRC]].values, LV, axis=1).T, "climatology": cq(te)}
@@ -94,12 +94,12 @@ def main():
             "vs_raw": {m: significance(te, sp, f"{m}_imd0830", "raw_ens0830", "stn_{v}", ["precip"])["precip"] for m in METHODS}}
 
     # out-of-sample 08:30-window rain forecasts at the station sites, for research.paper_tables
-    from .config import RAW, STATIONS
+    from .config import STATIONS
     at = df.location.isin(list(STATIONS)).values
     ta = te.location.isin(list(STATIONS)).values if len(chrono) else np.zeros(0, bool)
     cat = lambda a, b: np.concatenate([a, b]) if len(chrono) else a
     np.savez_compressed(
-        RAW / "oof_rain0830_stations.npz",
+        OOF_DIR / "oof_rain0830_stations.npz",
         date=cat(df.date[at].dt.strftime("%Y-%m-%d").to_numpy("U10"), te.date[ta].dt.strftime("%Y-%m-%d").to_numpy("U10") if len(chrono) else None),
         location=cat(df.location[at].to_numpy("U40"), te.location[ta].to_numpy("U40") if len(chrono) else None),
         lead=cat(df.lead.values[at], te.lead.values[ta] if len(chrono) else None),

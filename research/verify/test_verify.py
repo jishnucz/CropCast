@@ -101,6 +101,13 @@ def main():
     assert s and all(r["sample_rule"] == "hidden" for r in s)
     assert report.compare(con, "ecmwf_ifs025", "gfs_seamless", "precip")["verdict"] == "insufficient_data"
     assert report.days_needed(-0.0044, 0.497) > 90000  # EMOS vs QRNN, Tmax (audit Q, risk 9)
+    # calibration drift: coverage of the last 60 days, only from 100 pairs
+    pairs = [{"in80": i % 2, "label_date": "2026-11-01"} for i in range(100)]
+    assert report.coverage80(pairs, dt.date(2026, 11, 4)) == 0.5
+    assert report.coverage80(pairs[:99], dt.date(2026, 11, 4)) is None
+    assert report.coverage80(pairs, dt.date(2027, 1, 30)) is None  # older than 60 days
+    raised = report.drift(con, today=dt.date(2026, 11, 6))  # the fixture archives ECMWF only; one day of pairs
+    assert raised == ["gfs_seamless", "icon_seamless"], raised  # two models missing, no drift from one day
 
     # the event thresholds are the app's
     sys.path.insert(0, str(db.REPO / "backend"))

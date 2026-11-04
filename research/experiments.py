@@ -20,7 +20,7 @@ import pandas as pd
 from scipy.optimize import minimize
 
 from . import metrics as M
-from .config import EVENTS, MODELS_DIR, PROCESSED, QUANTILES, RESULTS, VARS
+from .config import DATA_DIR, EVENTS, MODELS_DIR, PAIRS, QUANTILES, RESULTS, VARS
 from .evaluate import LV, SRC, LinearMOS, _finite, features, fit_frame, folds, significance, summarize
 from .deep import NeuralPostprocessor
 from .emos import EMOS
@@ -158,8 +158,8 @@ def self_check():
 def main():
     self_check()
     t0 = time.time()
-    df = pd.read_csv(PROCESSED / "pairs.csv.gz", parse_dates=["date"]).reset_index(drop=True)
-    clim = pd.read_csv(PROCESSED / "climatology.csv.gz")
+    df = pd.read_csv(PAIRS, parse_dates=["date"]).reset_index(drop=True)
+    clim = pd.read_csv(DATA_DIR / "climatology.csv.gz")
     df["sin_doy"], df["cos_doy"] = np.sin(2 * np.pi * df.doy / 365), np.cos(2 * np.pi * df.doy / 365)
     cq = df[["location", "doy"]].merge(clim, on=["location", "doy"], how="left")
     clim_q = {v: cq[[f"clim_q{q:.2f}_{v}" for q in LV]].values for v in VARS}

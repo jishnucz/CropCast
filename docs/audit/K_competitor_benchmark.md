@@ -160,7 +160,7 @@ Field numbers in the profiles follow the brief's list:
 
 - **POWER:** agro-climatology data.
   - Meteorology from MERRA-2 and the low-latency GEOS-IT, about 2 days behind.
-  - **Rain from IMERG**: Late Run about 14 h, Final Run about 3.5 months; daily values in **UTC** (V [S11]).
+  - **Rain:** the documentation describes IMERG precipitation (S11), but the POWER daily API's response header named MERRA-2 (June–August 2026) and GEOS-IT (late October 2026) as the source of PRECTOTCORR at Palakkad, not IMERG (queried 4 November 2026). Here POWER rain is model output, not a satellite estimate.
 - **NASA Harvest:** NASA's contribution to GEOGLAM, led by the University of Maryland (V [S35]).
 
 **ISRO Bhuvan, MNCFC and Krishi DSS**
@@ -337,7 +337,7 @@ This is CropCast's defensible advantage. It is only worth anything if the live, 
 |---|---|---|---|---|---|---|
 | Ensemble forecasts (IFS ENS, AIFS ENS, GEFS, ICON-EPS, WeatherNext 2) | Open-Meteo Ensemble API | CC BY 4.0 (Open-Meteo); ECMWF CC BY 4.0 | Free non-commercial | Per run; members kept about 3 days | 0.25° (ICON-EPS about 13 km) | V [S5, S2, S8] |
 | As-issued single runs | Open-Meteo Single Runs API | CC BY 4.0 | **Not stated**: confirm | 4–6 h after initialisation (global) | Model native | V/U [S4] |
-| Satellite rain | GPM IMERG (Early 4 h, Late 14 h, Final about 3.5 months); also inside NASA POWER | NASA open data (licence not checked) | Free | As listed | 0.1°, half-hourly | V [S12, S11] |
+| Satellite rain | GPM IMERG (Early 4 h, Late 14 h, Final about 3.5 months); needs a free NASA Earthdata account. NASA POWER rain is not IMERG at Palakkad (Q risk 7) | NASA open data (licence not checked) | Free | As listed | 0.1°, half-hourly | V [S12, S11] |
 | Reanalysis truth | ERA5 / ERA5T (Open-Meteo archive or CDS) | CC BY 4.0 from 2025-07-02 | Free | About 5 days (ERA5T); final about 2–3 months | 0.25° | V [S9, S10] |
 | Soil moisture | ERA5-Land | CC BY 4.0 (as ERA5) | Free | Not checked | 0.1° | U (not investigated in detail) |
 | Sentinel-2 NDVI, Sentinel-1 radar | Copernicus Data Space / Sentinel Hub | Copernicus free and open | 10,000 PU a month free | Revisit about 5 days (S2) | 10 m | V/U [S32] |

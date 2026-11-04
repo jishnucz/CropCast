@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 from . import metrics as M
-from .config import PROCESSED, QUANTILES, RESULTS, VARS
+from .config import PAIRS, QUANTILES, RESULTS, VARS
 from .evaluate import STATIC, features
 
 LV = np.array(QUANTILES)
@@ -23,7 +23,7 @@ COMMON = dict(subsample=0.8, subsample_freq=1, colsample_bytree=0.8, verbose=-1)
 
 
 def main():
-    df = pd.read_csv(PROCESSED / "pairs.csv.gz", parse_dates=["date"])
+    df = pd.read_csv(PAIRS, parse_dates=["date"])
     df["sin_doy"], df["cos_doy"] = np.sin(2 * np.pi * df.doy / 365), np.cos(2 * np.pi * df.doy / 365)
     tr = df[(df.date >= "2025-01-01") & (df.date < "2025-09-24")]   # 7-day buffer before validation
     va = df[(df.date >= "2025-10-01") & (df.date < "2026-01-01")]

@@ -74,7 +74,7 @@ python -m research.dataset    # builds research/data/pairs.csv.gz and climatolog
 python -m research.evaluate   # cross-validation, significance tests, trains backend/nwp_models/ (~3-4 h)
 python -m research.experiments  # hazard models: quantile-derived vs direct, deploys the best per hazard
 python -m research.rain_truth # ERA5-trained vs IMD-gauge-trained rain models, scored against the station
-python -m research.served     # the served forecast: EMOS + station calibration, verified at the stations, deployed
+python -m research.served     # the served forecast: EMOS + station calibration, verified at the stations; a registry candidate
 python -m research.paper_tables   # research/results/paper_tables.md (all paper tables)
 python -m research.paper_figures  # research/figures/paper_fig*.png
 python scripts/build_manuscript_docx.py  # docs/paper/CropCast_manuscript.docx
@@ -84,6 +84,12 @@ python -m research.metrics    # self-check of the scoring functions
 
 `research/data/pairs.csv.gz` is committed, so `evaluate` and `figures` run without downloading anything.
 
+### Reproduce the paper's numbers exactly
+
+The daily update rebuilds the live pairs, so the live tables move away from the paper. The paper's data, out-of-fold forecasts and results are frozen, with SHA-256 hashes, by `python -m research.freeze`. The 2026 hold-out is closed at 2026-01-01 to 2026-10-28 (`config.HOLDOUT`); later days are scored only in the live record.
+- `python -m research.reproduce paper_v1` checks the hashes, re-runs `research.paper_tables` on the frozen data and compares every number with the frozen `paper_tables.json` (about 40 s; exit code 1 on any difference). It needs the out-of-fold copy in `research/data/raw/paper_v1/` (23 MB, not in git).
+- With `CROPCAST_DATASET=paper_v1` set, every paper script (`tune`, `evaluate`, `experiments`, `rain_truth`, `served`, `paper_tables`, `paper_figures`) reads the frozen copy and writes only to `research/results/reproduced/paper_v1/`, never to the live results or models.
+
 ### Automatic daily update
 
 `python -m research.update` runs every day:
@@ -91,7 +97,7 @@ python -m research.metrics    # self-check of the scoring functions
 - it sends the morning alerts;
 - it fetches the new days, rebuilds the pairs and verifies the logged live forecasts.
 
-It never changes the model farmers see on its own. When a refit (7+ data days) or a full re-evaluation (`metrics.json` 30+ days old) is due, it says so in the log, and you run `--refit` or `--full` yourself. Until the promotion gate in `docs/audit/O_continuous_learning.md` exists, that is a deliberate decision. A lock file prevents overlapping runs, and the log is `research/results/update_log.txt`. The backend picks up new models without a restart.
+It never changes the model farmers see on its own. When a refit (7+ data days) or a full re-evaluation (`metrics.json` 30+ days old) is due, it says so in the log, and you run `--refit` or `--full` yourself. Both register a candidate in the model registry; only the promotion gate (below) can put it in production. A lock file prevents overlapping runs, and the log is `research/results/update_log.txt`. The backend picks up new models without a restart.
 
 `python -m research.archive_raw` keeps an append-only archive of every 00 and 12 UTC GFS, ECMWF and ICON run as issued, at every location (`archive/raw/`, gitignored; back it up separately). Each run also recovers any run of the last 3 days it missed.
 
@@ -190,7 +196,8 @@ Optional environment variables: `JWT_SECRET`, `MONGO_URI`, `PRICE_API_KEY` (data
 
 - Archived lead-time forecasts: Open-Meteo Previous Runs API (`gfs_seamless`, `ecmwf_ifs025`, `icon_seamless`)
 - Reference: ERA5 via the Open-Meteo archive API; IMD 0.25° gauge-based gridded rainfall (imdpune.gov.in, 2024
-  onward, published a year after it ends) and NASA POWER as independent checks
+  onward, published a year after it ends) as an independent check. NASA POWER is a further comparison only: its rain is
+  MERRA-2/GEOS-IT model output, not a measurement
 - Station observations: IMD synoptic stations Palakkad (43335), Thrissur (43357) and Coimbatore (43321). FM-12 SYNOP
   from NOAA ISD (`noaa-global-hourly-pds`, to 2025-08-24, where NOAA's India feed stops) and raw SYNOP from Ogimet (WMO
   GTS, 2025 to the present). The two decodings agree on 98-100% of overlapping days (`research/results/station_sources.json`).

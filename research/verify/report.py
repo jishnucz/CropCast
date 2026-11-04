@@ -38,7 +38,8 @@ def _rows(con, variable=None, model=None, location=None, lead=None, reference="o
          " fv.lead_day, fv.lead_type, v.forecast, v.observed, v.error, v.absolute_error, v.squared_error, v.crps, v.in80, v.in90,"
          " v.events_json, v.reference_category FROM forecast_verification v JOIN forecast_values fv ON fv.id = v.forecast_value_id"
          " JOIN forecast_runs fr ON fr.id = fv.forecast_run_id WHERE " + " AND ".join(w) +
-         " AND v.id = (SELECT MAX(id) FROM forecast_verification WHERE forecast_value_id = v.forecast_value_id)")
+         " AND v.id = (SELECT MAX(id) FROM forecast_verification WHERE forecast_value_id = v.forecast_value_id AND"
+         " reference_source = v.reference_source)")
     return [dict(r) for r in con.execute(q, a)]
 
 
@@ -135,8 +136,11 @@ def status(con):
         "latest_run": one("SELECT MAX(init_time_utc) FROM forecast_runs WHERE endpoint = 'single-runs'"),
         "last_observation": {r[0]: r[1] for r in con.execute(
             "SELECT location_id, MAX(label_date) FROM weather_observations GROUP BY location_id")},
-        "awaiting": one("SELECT COUNT(*) FROM verification_status_history h WHERE h.status = 'awaiting_observation' AND h.id ="
-                        " (SELECT MAX(id) FROM verification_status_history WHERE forecast_value_id = h.forecast_value_id)"),
+        "awaiting_by_reference": (aw := {r[0]: r[1] for r in con.execute(
+            "SELECT h.reference_source, COUNT(*) FROM verification_status_history h WHERE h.status = 'awaiting_observation' AND"
+            " h.id = (SELECT MAX(id) FROM verification_status_history WHERE forecast_value_id = h.forecast_value_id AND"
+            " reference_source = h.reference_source) GROUP BY h.reference_source")}),
+        "awaiting": sum(aw.values()),
         "verified": one("SELECT COUNT(DISTINCT forecast_value_id) FROM forecast_verification"),
         "alerts": [dict(r) for r in con.execute("SELECT raised_utc, kind, level, subject FROM alerts ORDER BY id DESC LIMIT 20")],
     }
@@ -157,6 +161,13 @@ def quality_report(con, day):
                 (day, dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), json.dumps(rep)))
     con.commit()
     return rep
+
+
+def coverage80(rows, today, days=60):
+    """80% interval coverage over the last `days` days, or None below RULES["pairs_calibrated"] pairs (audit O 6)."""
+    since = (today - dt.timedelta(days=days)).isoformat()
+    x = [r["in80"] for r in rows if r["in80"] is not None and r["label_date"] > since]
+    return float(np.mean(x)) if len(x) >= RULES["pairs_calibrated"] else None
 
 
 def _alert(con, kind, level, subject, detail):
@@ -184,10 +195,14 @@ def drift(con, today=None):
                           " init_time_utc >= ?", (m, (today - dt.timedelta(days=2)).isoformat())).fetchone()[0]
         if not got and con.execute("SELECT COUNT(*) FROM forecast_runs WHERE endpoint = 'single-runs'").fetchone()[0]:
             _alert(con, "model_missing", "amber", f"{m} since {today - dt.timedelta(days=2)}", {}); raised.append(m)
-    # bias of the served forecast: CUSUM of the daily mean error per variable once 30 days exist (k = 0.5 sd, h = 5 sd)
+    # the served forecast, one day ahead: 80% range holding outside 0.70-0.90 over 60 days with >= 100 pairs, and
+    # bias by a CUSUM of the daily mean error once 30 days exist (k = 0.5 sd, h = 5 sd)
     for var in ("tmax", "tmin", "precip"):
         rows = _rows(con, variable=var, model="served", match_class="TEMP_DAY_APPROX" if var != "precip" else "exact",
                      lead=1, lead_type="issue")
+        cov = coverage80(rows, today)
+        if cov is not None and not 0.70 <= cov <= 0.90:
+            _alert(con, "coverage_drift", "red", f"served {var}", {"coverage80": round(cov, 3), "days": 60}); raised.append(var)
         days = sorted({r["label_date"] for r in rows})
         if len(days) < 30:
             continue

@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 from . import metrics as M
-from .config import EVENTS, LEADS, MODELS_DIR, PROCESSED, QUANTILES, RAIN_TARGET, RAIN_WINDOW, RAW, REPO, RESULTS, STATIONS, VARS
+from .config import DATA_DIR, EVENTS, HOLDOUT, LEADS, MODELS_DIR, OOF_DIR, PAIRS, QUANTILES, RAIN_TARGET, RAIN_WINDOW, REPO, RESULTS, STATIONS, VARS
 from .deep import NeuralPostprocessor
 from .emos import EMOS
 
@@ -271,8 +271,8 @@ def configure():
 def main():
     tuned, chosen = configure()
     t0 = time.time()
-    df = pd.read_csv(PROCESSED / "pairs.csv.gz", parse_dates=["date"]).reset_index(drop=True)
-    clim = pd.read_csv(PROCESSED / "climatology.csv.gz")
+    df = pd.read_csv(PAIRS, parse_dates=["date"]).reset_index(drop=True)
+    clim = pd.read_csv(DATA_DIR / "climatology.csv.gz")
     df["sin_doy"], df["cos_doy"] = np.sin(2 * np.pi * df.doy / 365), np.cos(2 * np.pi * df.doy / 365)
     cq = df[["location", "doy"]].merge(clim, on=["location", "doy"], how="left")
     clim_q = {v: cq[[f"clim_q{q:.2f}_{v}" for q in LV]].values for v in VARS}
@@ -362,7 +362,7 @@ def main():
         # out-of-fold forecasts at the station sites, for research.paper_tables (official-forecast comparison and
         # point-scale recalibration); kept in the gitignored raw folder
         at = df.location.isin(list(STATIONS)).values
-        np.savez_compressed(RAW / "oof_stations.npz", date=df.date[at].dt.strftime("%Y-%m-%d").to_numpy("U10"),
+        np.savez_compressed(OOF_DIR / "oof_stations.npz", date=df.date[at].dt.strftime("%Y-%m-%d").to_numpy("U10"),
                             location=df.location[at].to_numpy("U40"), lead=df.lead.values[at],
                             **{f"{v}__{m}": q[at].astype(np.float32) for v in VARS for m, q in oof[v].items()})
 
@@ -391,7 +391,7 @@ def main():
                                                             {v: {m: q[k] for m, q in rp[v].items()} for v in VARS}, "stn_{v}")
 
     # 3. chronological hold-out: train on 2024-2025, test on 2026
-    tr, te = (df.date < "2026-01-01").values, (df.date >= "2026-01-01").values
+    tr, te = (df.date < HOLDOUT[0]).values, ((df.date >= HOLDOUT[0]) & (df.date <= HOLDOUT[1])).values
     chrono = {v: predictions(df[tr], df[te], v, clim_q[v][te]) for v in VARS}
     results["chronological_2026"] = summarize(df[te].reset_index(drop=True), chrono, "obs_{v}")
     # the same 2026 forecasts against real station observations (Ogimet SYNOP; never seen in training or tuning)

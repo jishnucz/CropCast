@@ -80,7 +80,7 @@ Forecast rules use Open-Meteo hourly conventions: precipitation is the "precedin
 |---|---|---|---|
 | `RAIN_0830` | [03:00 D, 03:00 D+1) = 08:30 IST D → 08:30 IST D+1 | Sum of values stamped 04:00 D … 03:00 D+1 (as `research/fetch.py:107-114`) | SYNOP 24 h total in the 03 UTC D+1 report (`rain_gauge`, `research/dataset.py:62-64, 89, 177`); IMD gridded day D+1 relabelled D (`dataset.py:35-43`); ERA5 hourly sum; IMERG half-hourly sum |
 | `RAIN_OM_ISTDAY` | [17:30 D−1, 17:30 D): hour-ending stamps 00:00–23:00 IST | As `fetch.py:72-79` with `timezone=Asia/Kolkata` | ERA5 daily from the Open-Meteo archive with the same time zone (`fetch.py:159-161`) |
-| `RAIN_UTCDAY` | [00:00 D, 24:00 D) | Sum of values stamped 01:00 D … 00:00 D+1 | NASA POWER and IMERG daily (S11) |
+| `RAIN_UTCDAY` | [00:00 D, 24:00 D) | Sum of values stamped 01:00 D … 00:00 D+1 | IMERG daily (S12), once an Earthdata account exists; not NASA POWER, whose rain here is model output |
 | `TMAX_SYNOP12` | (12:00 D−1, 12:00 D], about 17:30 IST to 17:30 IST | Maximum of instants in the window | SYNOP `1snTxTxTx` in the 12 UTC D report (`dataset.py:60, 76-78`; ISD "240" = a 24 h period). **Open question:** if IMD's 12 UTC maximum covers only the daytime period, the window becomes (03:00 D, 12:00 D]. WP3 computes both and reports their agreement. |
 | `TMIN_SYNOP03` | (03:00 D−1, 03:00 D], the night before 08:30 IST D | Minimum of instants | SYNOP `2snTnTnTn` in the 03 UTC D report (`dataset.py:61, 79`) |
 | `TMAX_ISTDAY`, `TMIN_ISTDAY` | Stamps 00:00–23:00 IST of D | Maximum or minimum of instants | ERA5 daily (same time zone) **only** |
