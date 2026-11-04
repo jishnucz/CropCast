@@ -51,17 +51,47 @@ _load_lock = threading.Lock()
 _log_lock = threading.Lock()
 
 
+PRODUCTION = MODELS_DIR / "production.json"
+
+
+def _source():
+    """(folder, change key) of the models to serve: the registry version named in production.json (research/registry.py),
+    or backend/nwp_models itself when no registry exists yet."""
+    if PRODUCTION.exists():
+        p = json.loads(PRODUCTION.read_text(encoding="utf-8"))
+        return MODELS_DIR / "registry" / p["version"], ("production", PRODUCTION.stat().st_mtime, p["version"])
+    return MODELS_DIR, ("meta", (MODELS_DIR / "meta.json").stat().st_mtime)
+
+
+def _check_hashes(folder):
+    """Every file of a registry version must match its manifest; a changed file is never served."""
+    import hashlib
+    m = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    bad = [f for f, h in m["files"].items() if hashlib.sha256((folder / f).read_bytes()).hexdigest() != h]
+    if bad:
+        raise RuntimeError(f"{folder.name}: {bad} changed since registration")
+
+
 def _load():
     """Load models and tables; built into a local dict so concurrent requests never see a half-loaded state.
-    Reloaded when meta.json changes: the training scripts write it last, after every model file is in place."""
-    mtime = (MODELS_DIR / "meta.json").stat().st_mtime
-    if _state.get("mtime") == mtime:
+    With a registry, only the version in production.json is served, after its hashes check out; research runs that
+    write model files cannot change it. Without one, reloaded when meta.json changes (written last)."""
+    src, key = _source()
+    if _state.get("key") == key:
         return _state
     with _load_lock:
-        if _state.get("mtime") == mtime:
+        if _state.get("key") == key:
             return _state
-        meta = json.loads((MODELS_DIR / "meta.json").read_text(encoding="utf-8"))
-        st = {"meta": meta, "mtime": mtime}
+        if src != MODELS_DIR:
+            try:
+                _check_hashes(src)
+            except (OSError, RuntimeError, ValueError) as e:
+                if _state:  # keep serving the model already loaded
+                    print(f"model registry: not switching, {e}")
+                    return _state
+                raise
+        meta = json.loads((src / "meta.json").read_text(encoding="utf-8"))
+        st = {"meta": meta, "key": key, "source": src.name}
         # our own files written by research/evaluate.py; never load pickles from elsewhere
         if meta.get("served"):  # one calibrated EMOS distribution per variable (research/served.py)
             import research.served  # noqa: F401  (the pickle refers to its classes)
@@ -73,17 +103,17 @@ def _load():
                     if module == "__main__" and hasattr(rs, name):
                         return getattr(rs, name)
                     return super().find_class(module, name)
-            st["served"] = _ServedUnpickler(io.BytesIO((MODELS_DIR / meta["served"]).read_bytes())).load()
+            st["served"] = _ServedUnpickler(io.BytesIO((src / meta["served"]).read_bytes())).load()
             st["models"] = {}
         else:
             st["served"] = None
-            st["models"] = {v: pickle.loads((MODELS_DIR / f"{v}.pickle").read_bytes()) for v in meta["deployed"]}
-        st["clim"] = pd.read_csv(MODELS_DIR / "climatology_mean.csv").set_index(["location", "doy"])
-        st["locs"] = pd.read_csv(MODELS_DIR / "locations.csv").set_index("location")
+            st["models"] = {v: pickle.loads((src / f"{v}.pickle").read_bytes()) for v in meta["deployed"]}
+        st["clim"] = pd.read_csv(src / "climatology_mean.csv").set_index(["location", "doy"])
+        st["locs"] = pd.read_csv(src / "locations.csv").set_index("location")
         st["calendar"] = pd.read_csv(DATA_DIR / "palakkad_rice_stage_calendar.csv")
         st["advice"] = pd.read_csv(DATA_DIR / "crop_weather_advice.csv")
         # direct hazard-probability models chosen by research/experiments.py (only for hazards where they score better)
-        ev_file = MODELS_DIR / "events.pickle"
+        ev_file = src / "events.pickle"
         if not st["served"] and meta.get("event_models") and ev_file.exists():
             import io
             class _Unpickler(pickle.Unpickler):  # remap __main__ classes to ours

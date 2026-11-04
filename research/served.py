@@ -372,28 +372,31 @@ def calibrate_which(res):
     return out
 
 
-def deploy(df, u_season=None, res=None):
+def deploy(df, u_season=None, res=None, dest=None):
     """Fit the served models on all pairs and, for the variables where it verified better, the PIT maps on the
-    stations' out-of-sample PITs; write meta last."""
+    stations' out-of-sample PITs; write meta last. dest: a folder for a registry candidate (research.registry);
+    default backend/nwp_models (only when no registry decides what is in production)."""
     from research import served as mod  # pickle by the importable module path, even when run as python -m
+    out = dest or MODELS_DIR
     s = mod.Served().fit(df)
-    if u_season is None:  # daily refit: keep the maps from the last full evaluation
+    if u_season is None:  # refit without a new evaluation: keep the maps from the last full evaluation
         old = MODELS_DIR / "served.pickle"
         s.pit = pickle.loads(old.read_bytes()).pit if old.exists() else {}
     else:
         s.pit = {v: mod.PitMap().fit(*u_season[v]) for v in calibrate_which(res)}
-    tmp = MODELS_DIR / "served.pickle.tmp"
+    tmp = out / "served.pickle.tmp"
     tmp.write_bytes(pickle.dumps(s))
-    os.replace(tmp, MODELS_DIR / "served.pickle")
+    os.replace(tmp, out / "served.pickle")
     from .evaluate import rain_target_note
     meta_f = MODELS_DIR / "meta.json"
     meta = json.loads(meta_f.read_text(encoding="utf-8")) if meta_f.exists() else {}
+    meta_f = out / "meta.json"
     meta.update({"served": "served.pickle", "deployed": {v: "emos" for v in VARS},
                  "calibration": {v: ("PIT map per season, IMD stations Palakkad, Thrissur, Coimbatore" if v in s.pit else "none (did not verify better)") for v in VARS},
                  "event_models": {ev: "served distribution" for ev in EVENTS},
                  "trained_through": str(df.date.max().date()), "rain_target": rain_target_note(df), "rain_window": "0830",
                  "refitted_at": dt.datetime.now().isoformat(timespec="seconds")})
-    tmp = MODELS_DIR / "meta.json.tmp"
+    tmp = out / "meta.json.tmp"
     tmp.write_text(json.dumps(meta, indent=2), encoding="utf-8")
     os.replace(tmp, meta_f)
 
@@ -430,15 +433,23 @@ def main(argv=None):
     self_check()
     df = pd.read_csv(PROCESSED / "pairs.csv.gz", parse_dates=["date"]).reset_index(drop=True)
     df["sin_doy"], df["cos_doy"] = np.sin(2 * np.pi * df.doy / 365), np.cos(2 * np.pi * df.doy / 365)
+    from . import registry
     if a.deploy:
-        deploy(df)
+        if registry.PROD.exists():  # the registry decides what farmers get: a refit is only a candidate
+            print("candidate", registry.candidate_from(df, note="refit, station maps kept (served --deploy)"))
+        else:
+            deploy(df)
         return
     res, u = evaluate(df)
     from .evaluate import _finite
     json.dump(_finite(res), open(RESULTS / "served.json", "w", encoding="utf-8"), indent=1, allow_nan=False)
     figure(res)
-    deploy(df, u, res)
-    print("served forecast evaluated and deployed; calibrated:", calibrate_which(res))
+    if registry.PROD.exists():
+        v = registry.candidate_from(df, u, res, note="re-evaluated and refitted (served)")
+        print(f"served forecast evaluated; candidate {v} (python -m research.registry evaluate {v})")
+    else:
+        deploy(df, u, res)
+        print("served forecast evaluated and deployed; calibrated:", calibrate_which(res))
 
 
 if __name__ == "__main__":

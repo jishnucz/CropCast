@@ -27,3 +27,4 @@ PyJWT>=2.8
 anthropic>=2.0
 google-genai>=2.0
 python-dotenv>=1.0
+PyYAML>=6.0  # research/promotion_criteria.yaml (research.registry)

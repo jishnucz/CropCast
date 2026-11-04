@@ -71,7 +71,9 @@ def refit():
     if meta.get("served"):  # the served forecast: EMOS for every model subset, station calibration kept
         from . import served
         served.main(["--deploy"])
-        log("refit served forecast (EMOS, all model subsets)")
+        from . import registry
+        log("refit registered as a candidate; production unchanged (python -m research.registry evaluate / promote)"
+            if registry.PROD.exists() else "refit served forecast (EMOS, all model subsets)")
         return
     for v, method in meta["deployed"].items():
         model = E.make(method, v).fit(E.fit_frame(df, v))
@@ -106,6 +108,10 @@ def log_live():
     sys.path.insert(0, str(REPO / "backend"))
     import nwp_advisory as N
     done, failed = 0, []
+    try:
+        archive_raw.archive_meta()  # each model's latest run at issue time: the archived inputs get their init time
+    except Exception as e:
+        log(f"model metadata skipped: {e}")
     try:
         for loc in N.locations():
             N.ARCHIVE_HOOK = archive_raw.hook({"source": "scheduled", "location": loc})  # the raw inputs, as used
@@ -198,6 +204,12 @@ def main(argv=None):
             monitor.main()
         except Exception as e:  # verification of live forecasts is informative, never blocking
             log(f"monitor skipped: {e}")
+        try:  # the verification database: archived forecasts matched to station reports (research/verify)
+            from .verify.__main__ import main as verify
+            verify([])
+            log("verification database updated")
+        except Exception as e:
+            log(f"verification skipped: {e}")
         do_refit, do_full = due(a.refit, a.full)
         if do_full:
             log("full re-evaluation started (this takes a few hours)")

@@ -1,0 +1,92 @@
+/** The live record: forecasts archived as they were issued, checked against the IMD station reports that came in later
+ * (/api/verify/*, research/verify). Nothing here is estimated: a forecast waits until its report arrives. Summaries
+ * follow the minimum-sample rules (hidden under 30 days, "early" under 90; docs/audit/N_operational_dashboard.md). */
+import { useEffect, useState } from "react";
+import { getJSON } from "../api";
+
+const MODEL = { served: "CropCast (what the app showed)", gfs_seamless: "GFS, uncorrected", ecmwf_ifs025: "ECMWF, uncorrected",
+  icon_seamless: "ICON, uncorrected" };
+const VAR = {
+  "precip|RAIN_0830": "Rain, 08:30 to 08:30 IST (mm)", "tmax|TMAX_SYNOP12": "Daytime high, to 17:30 IST (°C)",
+  "tmin|TMIN_SYNOP03": "Night low, to 08:30 IST (°C)", "rh|INST_12UTC": "Humidity at 17:30 IST (%)", "wind|INST_12UTC": "Wind at 17:30 IST (m/s)",
+};
+const SHORT = { tmax: "Daytime high", tmin: "Night low", precip: "Rain", rh: "Humidity", wind: "Wind" };
+const name = (m) => MODEL[m] || (m?.startsWith("legacy:") ? `Earlier model (${m.slice(7)})` : m);
+const n1 = (x) => (x == null ? "–" : x.toFixed(1));
+const STATIONS = ["Palakkad", "Thrissur", "Coimbatore"];
+
+function Yesterday({ day }) {
+  const rows = day.observations.filter((o) => VAR[`${o.variable}|${o.window}`]);
+  if (!rows.length) return <p className="muted">No station report for {day.date} has arrived yet{day.forecasts_awaiting ? ` (${day.forecasts_awaiting} forecasts are waiting for it)` : ""}.</p>;
+  return (
+    <div className="grid-3">
+      {rows.map((o) => (
+        <div className="panel" key={`${o.variable}${o.window}`}><div className="panel-body stack">
+          <strong>{VAR[`${o.variable}|${o.window}`]}</strong>
+          <div>Measured: <strong>{n1(o.observed)}</strong> <span className="muted">({o.category === "rain_gauge" ? "rain gauge" : "station"}{o.revision > 1 ? `, corrected report ${o.revision}` : ""})</span></div>
+          {o.forecasts.length ? (
+            <table className="table"><tbody>{o.forecasts.map((f, i) => (
+              <tr key={i}><td>{name(f.model_name)}{f.match_class !== "exact" ? " *" : ""}</td><td className="r">{n1(f.value)}</td>
+                <td className="r muted">{f.error == null ? "" : `${f.error > 0 ? "+" : ""}${f.error.toFixed(1)}`}</td></tr>))}</tbody></table>
+          ) : <p className="muted">No forecast issued the day before was archived for this.</p>}
+        </div></div>
+      ))}
+    </div>
+  );
+}
+
+function Summary({ data, approx }) {
+  const rows = (data?.rows || []).filter((r) => VAR[`${r.variable}|${r.variable === "precip" ? "RAIN_0830" : r.variable === "tmax" ? "TMAX_SYNOP12" : r.variable === "tmin" ? "TMIN_SYNOP03" : "INST_12UTC"}`]);
+  if (!rows.length) return null;
+  return (
+    <div className="scroll-x">
+      <table className="table">
+        <thead><tr><th>Forecast</th><th>Weather</th><th className="r">Days</th><th className="r">Typical error</th><th className="r">Bias</th><th className="r">80% range held</th></tr></thead>
+        <tbody>{rows.map((r, i) => {
+          const hidden = r.sample_rule === "hidden";
+          return (
+            <tr key={i} style={r.sample_rule === "early" ? { color: "var(--ink-3)" } : undefined}>
+              <td>{name(r.model_name)}{approx ? " *" : ""}</td><td>{SHORT[r.variable] || r.variable}</td><td className="r">{r.n_days}</td>
+              <td className="r">{hidden ? "–" : `${n1(r.mae)}${r.mae_ci ? ` (${n1(r.mae_ci[0])}–${n1(r.mae_ci[1])})` : ""}`}</td>
+              <td className="r">{hidden ? "–" : `${r.bias > 0 ? "+" : ""}${n1(r.bias)}`}</td>
+              <td className="r">{hidden || r.coverage80 == null ? "–" : `${Math.round(r.coverage80 * 100)}%`}</td>
+            </tr>);
+        })}</tbody>
+      </table>
+    </div>
+  );
+}
+
+export default function LiveRecord() {
+  const [st, setSt] = useState(null);
+  const [loc, setLoc] = useState("Palakkad");
+  const [day, setDay] = useState(null);
+  const [exact, setExact] = useState(null);
+  const [approx, setApprox] = useState(null);
+  useEffect(() => { getJSON("/api/verify/status").then(setSt).catch(() => setSt(false)); }, []);
+  useEffect(() => {
+    getJSON(`/api/verify/daily?location=${loc}`).then(setDay).catch(() => setDay(null));
+    getJSON(`/api/verify/summary?lead=1&lead_type=issue&location=${loc}&group_by=model_name,variable`).then(setExact).catch(() => setExact(null));
+    getJSON(`/api/verify/summary?lead=1&lead_type=issue&location=${loc}&match_class=TEMP_DAY_APPROX&group_by=model_name,variable`).then(setApprox).catch(() => setApprox(null));
+  }, [loc]);
+  if (st === false) return null;
+  return (
+    <section className="section">
+      <div className="section-head"><h2>The live record</h2>
+        <p>Every forecast is saved when it is made and checked against the IMD station report when that arrives. Nothing is filled in: a forecast waits for its report.
+          {st && ` Record since ${st.record_start?.[loc] || "–"} at ${loc}; ${st.verified.toLocaleString()} forecasts checked so far, ${st.awaiting.toLocaleString()} waiting for their report; ${st.runs_archived.toLocaleString()} model runs archived.`}</p></div>
+      <div className="chip-row" role="group" aria-label="Station">
+        {STATIONS.map((s) => <button key={s} className="chip" aria-pressed={s === loc} onClick={() => setLoc(s)}>{s}</button>)}
+      </div>
+      {day && <><h3 style={{ marginTop: 14 }}>Yesterday ({day.date}): what was forecast the day before, and what the station measured</h3><Yesterday day={day} /></>}
+      <h3 style={{ marginTop: 18 }}>So far, one day ahead</h3>
+      <Summary data={exact} />
+      <Summary data={approx} approx />
+      <p className="muted" style={{ marginTop: 8 }}>
+        Typical error is the mean absolute error, with its 95% range once there are enough days. Rows appear after 30 days and are grey until 90.
+        A ranking between two models needs at least 90 days and a significant paired test; some differences take years to show (audit Q, risk 9).
+        * The app's daytime high and night low are for the calendar day; the station reports them to 17:30 and 08:30 IST, so these are compared separately.
+      </p>
+    </section>
+  );
+}

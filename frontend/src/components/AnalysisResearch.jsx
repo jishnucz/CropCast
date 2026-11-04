@@ -5,6 +5,7 @@ import { Info, AlertTriangle } from "lucide-react";
 import { LineChart, Legend, ReliabilityChart } from "./charts";
 import { getJSON } from "../api";
 import PlainAccuracy from "./PlainAccuracy";
+import LiveRecord from "./LiveRecord";
 
 const METHODS = {
   climatology: ["Climatology, 1991–2020", "#9aa6b2"], raw_gfs: ["GFS, uncorrected", "#c08a1e"], raw_ecmwf: ["ECMWF, uncorrected", "#5b7fa6"],
@@ -119,6 +120,7 @@ export default function AnalysisResearch() {
     <>
       {head}
       <PlainAccuracy res={res} />
+      <LiveRecord />
       <h2 style={{ marginTop: 24 }}>Details for researchers</h2>
       <p className="prose">
         Every method was tested on {d.rows.toLocaleString()} past forecasts for {d.locations} locations, {d.start} to {d.end}, {d.leads[0]} to {d.leads[d.leads.length - 1]} days ahead,

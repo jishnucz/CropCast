@@ -1,0 +1,20 @@
+{
+ "version": "served-2026-10-28-070c0da6",
+ "created_utc": "2026-11-04T14:23:48+00:00",
+ "files": {
+  "served.pickle": "070c0da6bcbe2ac1e0751c35282890b39b65b2499ab2ec14f3b51997686412a4",
+  "meta.json": "bcc2b0c303e46b3d3a039e20174ae98bcb4cc7d257fb44d8c3dfe5389d08d98d",
+  "climatology_mean.csv": "4e8f7f6591c8e9bd5409fdc284af2fed2ec95bb49621ddec3e8685c9f1b6b165",
+  "locations.csv": "5183a06f6027219d423475745529d8921c7ff1f63d8235bce5607671c25f82d2"
+ },
+ "trained_through": "2026-10-28",
+ "refitted_at": "2026-11-04T14:03:47",
+ "calibration": {
+  "tmax": "PIT map per season, IMD stations Palakkad, Thrissur, Coimbatore",
+  "tmin": "PIT map per season, IMD stations Palakkad, Thrissur, Coimbatore",
+  "precip": "none (did not verify better)"
+ },
+ "rain_target": "IMD 0.25 deg gauge-gridded rain, 08:30-08:30 IST window, through 2025-12-30",
+ "code_commit": "fee0479",
+ "note": "production when the registry started"
+}

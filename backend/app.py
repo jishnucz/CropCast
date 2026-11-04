@@ -16,6 +16,7 @@ import auth
 import crop_classifier
 import nwp_advisory
 from farmer_tools import router as farmer_router
+from verify_api import router as verify_router
 
 # Windows consoles default to cp1252; modules log emoji, which would otherwise raise UnicodeEncodeError
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -46,6 +47,7 @@ app.add_middleware(
 
 # Include farmer tools router
 app.include_router(farmer_router)
+app.include_router(verify_router)
 
 
 @app.get("/")

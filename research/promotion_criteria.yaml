@@ -1,0 +1,27 @@
+# Promotion criteria for the served forecast (docs/audit/O_continuous_learning.md section 4.3).
+# Written before any candidate is trained; research.registry records this file's SHA-256 with every evaluation.
+# Changing a value means a new version number and a new commit; the gate refuses a candidate trained before the
+# criteria it is judged by.
+version: 1
+evaluation:
+  reference: [station_direct, rain_gauge]   # IMD SYNOP 43335, 43357, 43321; never reanalysis
+  archive_class: [as_issued, backfilled]
+  buffer_days: 7                            # after the later of the two models' training cut-offs
+  min_days: 90
+primary_noninferiority:                     # upper 95% CI bound of mean daily CRPS (candidate - champion)
+  tmax: 0.03                                # degC, about 2.5% of the station CRPS 1.19
+  tmin: 0.02                                # degC, of 0.62
+  precip: 0.10                              # mm, 08:30 window, of 3.78
+consistency:                                # refit of the same configuration: forecasts on a fixed check set
+  check_days: 90                            # the last 90 days of station rows in the pairs table
+  max_mean_abs_diff: {tmax: 0.10, tmin: 0.10, precip: 0.30}   # distribution mean, degC / mm
+  sigma_ratio: [0.9, 1.1]
+calibration:
+  coverage80_band: [0.75, 0.85]
+extremes:
+  brier_rain_35_5_max_increase: 0.002
+  brier_rain_64_5_max_increase: 0.001
+decisions:
+  go_ok_max_decrease: 0.01
+  relative_value_max_decrease: 0.02
+on_insufficient_data: reject                # the champion stays; the owner may promote with a logged override

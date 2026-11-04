@@ -105,6 +105,30 @@ Missed runs start when the PC is next on. On Linux:
 
 A personal PC is not a reliable archive host (`docs/audit/L_daily_ingestion_architecture.md` §8).
 
+### Live verification and the model registry
+
+**Verification database.** `python -m research.verify` (run by both scheduled jobs; `--fetch-obs` downloads the latest SYNOP first) builds `archive/cropcast.db`, an append-only SQLite database:
+- every archived forecast, as issued: model runs from the archive, and the 07:00 issue with the raw inputs it used;
+- every IMD SYNOP report and the observations decoded from it, a corrected report being a new revision.
+
+Each forecast is matched only to an observation with the same window. The windows are rain 08:30–08:30 IST, the maximum to 17:30 IST, the minimum to 08:30 IST, and humidity and wind at the report hour. The served IST-day temperatures form a separate approximate class. Until the report arrives, the forecast stays waiting. Tests: `python -m research.verify.test_verify`.
+
+**The live record.** The Accuracy page shows yesterday's forecasts against yesterday's station reports, and a summary that appears after 30 days and is greyed until 90. Endpoints: `GET /api/verify/status|daily|summary|compare` (`backend/verify_api.py`).
+
+**Model registry.** `backend/nwp_models/production.json` names the version farmers get. The backend serves that version from `backend/nwp_models/registry/<version>/`, only after checking every file's SHA-256, so research runs that write model files cannot change it. Commands:
+
+| Command | What it does |
+|---|---|
+| `python -m research.registry status` | Show production, versions and recent events |
+| `python -m research.registry candidate` | Refit with new station maps; production unchanged |
+| `python -m research.registry evaluate <version>` | Run the gate, with criteria from `research/promotion_criteria.yaml` |
+| `python -m research.registry promote <version>` | Needs a passed gate, or `--override "reason"`, which is logged |
+| `python -m research.registry rollback --reason "..."` | Return to the previous champion |
+
+`research.update --refit` and `research.served` now produce candidates only. Tests: `python -m research.test_registry`.
+
+**Retraining cadence.** `python -m research.experiments_cadence` compares static, quarterly, monthly, weekly, sliding and seasonal EMOS refits on the frozen 2026 hold-out (results in `research/results/runs/cadence.json`).
+
 ## Run the app (CropCast)
 
 ```bash

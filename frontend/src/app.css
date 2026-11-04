@@ -266,6 +266,7 @@ textarea.control { min-height: 90px; resize: vertical; }
 .chat-input { display: flex; gap: 8px; align-items: flex-end; padding: 12px; border-top: 1px solid var(--line-soft); }
 .chat-input textarea { flex: 1; min-height: 40px; max-height: 140px; resize: none; }
 .suggestions { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { border: 1px solid var(--line); background: var(--paper); border-radius: 99px; padding: 6px 13px; font-size: 0.84rem; color: var(--ink-2); text-align: left; }
 .chip:hover { border-color: var(--ink-3); color: var(--ink); }
 .recording { color: var(--heat); }

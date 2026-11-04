@@ -1,0 +1,7 @@
+{
+ "version": "served-2026-10-28-070c0da6",
+ "promoted_utc": "2026-11-04T14:23:49+00:00",
+ "reason": "first champion: the model in production when the registry started",
+ "previous": null,
+ "criteria_sha256": "0f6e2007c5eb431d8f04c5d19edcb946d745da1b0729693f19948902225f64b4"
+}

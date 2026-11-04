@@ -1,0 +1,2 @@
+{"at": "2026-11-04T14:23:48+00:00", "event": "registered", "version": "served-2026-10-28-070c0da6", "note": "production when the registry started"}
+{"at": "2026-11-04T14:23:49+00:00", "event": "promoted", "version": "served-2026-10-28-070c0da6", "reason": "first champion: the model in production when the registry started", "previous": null}
