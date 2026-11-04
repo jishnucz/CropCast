@@ -1,6 +1,5 @@
 """
-Authentication module for Palakkad DSS
-Handles user registration, login, and session management with MongoDB
+CropCast authentication: user registration, login and sessions, stored in MongoDB
 Falls back to in-memory storage if MongoDB is unavailable
 """
 
@@ -17,7 +16,7 @@ import uuid
 
 # MongoDB connection
 MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
-DB_NAME = "palakkad_dss"
+DB_NAME = "palakkad_dss"  # the project's earlier name; kept so existing accounts stay reachable
 
 # JWT settings
 SECRET_KEY = os.getenv("JWT_SECRET") or secrets.token_hex(32)  # without JWT_SECRET, tokens reset on restart

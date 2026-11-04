@@ -4,6 +4,7 @@ Usage:
   python -m research.freeze results <name>   research/results/*.json, *.md -> research/results/frozen/<name>/
   python -m research.freeze data <name>      paper data -> research/datasets/<name>/, raw out-of-fold forecasts ->
                                              research/data/raw/<name>/ (gitignored); definitions in manifest.json
+  python -m research.freeze files <name> <file>...   the named result files -> research/results/frozen/<name>/
   python -m research.freeze verify <dir>     re-hash a frozen folder against its manifest
 A frozen folder is never overwritten (docs/audit/O_continuous_learning.md section 1).
 """
@@ -71,6 +72,12 @@ def freeze_results(name):
     return _write_manifest(dest, _copy(files, dest), {"kind": "results"})
 
 
+def freeze_files(name, paths):
+    from pathlib import Path
+    dest = RESULTS / "frozen" / name
+    return _write_manifest(dest, _copy([Path(p).resolve() for p in paths], dest), {"kind": "results"})
+
+
 def freeze_data(name):
     dest = PROCESSED.parent / "datasets" / name
     entries = _copy([PROCESSED / f for f in DATA_FILES], dest)
@@ -114,6 +121,8 @@ if __name__ == "__main__":
         print(json.dumps(freeze_results(arg)["git"]), "frozen results:", arg)
     elif kind == "data":
         print(json.dumps(freeze_data(arg)["pairs"]), "frozen data:", arg)
+    elif kind == "files":
+        print(json.dumps(freeze_files(arg, sys.argv[3:])["git"]), "frozen files:", arg)
     elif kind == "verify":
         bad = verify(arg)
         print("ok" if not bad else f"CHANGED: {bad}")

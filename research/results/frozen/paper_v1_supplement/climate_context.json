@@ -1,0 +1,33 @@
+{
+ "source": "India Meteorological Department, sub-divisional monthly rainfall 1901-2017, Open Government Data Platform India (data.gov.in), accessed 4 November 2026",
+ "file": "research/data/imd_subdivision_rainfall_1901_2017.csv",
+ "note": "Shares are ratios of the mean seasonal to the mean annual total over all years.",
+ "subdivisions": {
+  "Kerala": {
+   "years": [
+    1901,
+    2017
+   ],
+   "n_years": 117,
+   "missing_values": 0,
+   "annual_mean_mm": 2914.2,
+   "annual_sd_mm": 430.3,
+   "jun_sep_share": 0.692,
+   "oct_dec_share": 0.17,
+   "oct_dec_cv": 0.267
+  },
+  "Tamil Nadu": {
+   "years": [
+    1901,
+    2017
+   ],
+   "n_years": 117,
+   "missing_values": 0,
+   "annual_mean_mm": 940.5,
+   "annual_sd_mm": 168.9,
+   "jun_sep_share": 0.352,
+   "oct_dec_share": 0.466,
+   "oct_dec_cv": 0.301
+  }
+ }
+}

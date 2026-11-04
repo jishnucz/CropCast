@@ -240,6 +240,8 @@ def main():
             assert h["heavy_rain_64"] <= h["rain_35"] + 1e-9 <= 1 - h["dry_day"] + 2e-9, (loc, h)
             assert h["heat_36"] <= h["heat_35"] + 1e-9 and d["quantiles"]["precip"]["mean"] >= 0
     base, elev = nwp_advisory._fetch(10.775, 76.651)
+    # upstream gaps in today's data, e.g. an ICON run that does not reach day 6 yet
+    upstream = {d["date"]: set(d["models_missing"]) for d in nwp_advisory.forecast("Palakkad")["days"]}
     no_gfs = base.copy()
     no_gfs[[c for c in no_gfs.columns if c.endswith("_gfs")]] = float("nan")
     orig = nwp_advisory._fetch
@@ -248,7 +250,8 @@ def main():
         f = nwp_advisory.forecast("Palakkad")
     finally:
         nwp_advisory._fetch = orig
-    assert all("precip" in d["quantiles"] and d["models_missing"] == ["gfs"] for d in f["days"]), f["days"][0]
+    assert all("precip" in d["quantiles"] and set(d["models_missing"]) == upstream.get(d["date"], set()) | {"gfs"}
+               for d in f["days"]), [(d["date"], d["models_missing"]) for d in f["days"]]
     heavy = base.copy()
     for c in [c for c in heavy.columns if c.startswith("precip")]:
         heavy[c] = 150.0

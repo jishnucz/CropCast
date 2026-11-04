@@ -1,16 +1,23 @@
-# Palakkad Crop-Stage Weather Alerts
+# CropCast
 
-Machine-learning post-processing of operational weather forecasts (GFS, ECMWF IFS, ICON) to produce calibrated,
-crop- and rice-stage-specific weather-hazard probabilities for 12 locations in Palakkad district, Kerala (plus Thrissur
-and Coimbatore, each at an IMD synoptic station, for verification), and a FastAPI + React app that serves the forecasts live.
+**Calibrated weather forecasts and verified field-work decisions for paddy farmers in Palakkad district, Kerala.**
 
-**Research question.** Does ML post-processing of NWP forecasts improve the skill and decision value of
-crop-stage hazard alerts (heavy rain, heat, dry days) at lead times of 1–6 days?
+CropCast turns three free global weather models (GFS, ECMWF IFS and ICON) into calibrated probabilistic forecasts for 12
+block-level locations in Palakkad district, plus Thrissur and Coimbatore, which sit at IMD synoptic stations and are used
+for verification. A FastAPI and React application serves the forecasts to farmers in English, Malayalam, Tamil and Hindi:
+go/wait calls for spraying, top-dressing and sun-drying, heavy-rain alerts, a crop water balance, a fertiliser
+calculator and an advisor.
 
-An earlier crop-stress-index (CCSI) approach was dropped after audit: the index was a linear formula of the
-same weather fed to the models (Tmax, rain, soil moisture, wind), so same-day "classification" reached 98.6%
-by re-learning the formula. With a proper year-blocked split, naïve persistence beat every model at every
-horizon. This study targets **future observed weather**, not an index computed from the inputs.
+MTech project by Jishnu M. The study is written up as a journal manuscript for *Climate Services*
+([docs/paper/](docs/paper/)).
+
+**Research question.** With only a few years of archived forecasts and a handful of weather stations, can simple
+statistical post-processing give smallholder farmers forecasts and decisions that verify better than the official
+district forecast, and does deep learning add anything?
+
+An earlier crop-stress-index (CCSI) approach was dropped after an audit: the index was a linear formula of the same
+weather fed to the models, so same-day "classification" reached 98.6% by re-learning the formula, and with a proper
+year-blocked split naïve persistence beat every model. This study targets **future observed weather** instead.
 
 ## Results
 
@@ -40,14 +47,18 @@ synoptic stations (Palakkad, Thrissur, Coimbatore). Baseline: each station's own
   events, CropCast 13% at P ≥ 0.5 (false-alarm ratio 0.14).
 - **Decision value (simulation):** higher relative economic value than the official forecast and the raw models for
   spraying, sun-drying and top-dressing at every cost/loss ratio 0.1–0.6.
+- **Retraining:** refitting the served model during 2026 made Tmax worse under every schedule tested (quarterly,
+  monthly, weekly, seasonal, 365-day sliding; +0.04 to +0.21 °C CRPS, Holm p ≤ 0.001); only the 365-day window helped
+  Tmin (−0.029 °C). So refits are candidates that must pass a fixed test before they replace the served model
+  ([cadence.json](research/results/runs/cadence.json)).
 - **Limits:** a 2.7-year record, three stations, extreme rain amounts underestimated (on ≥ 64.5 mm days the median
   forecast averages 25.8 mm), no farmer study yet.
 
 ## Paper
 
-- [docs/paper/CropCast_manuscript.pdf](docs/paper/CropCast_manuscript.pdf): the manuscript (Elsevier `elsarticle` format)
+- [docs/paper/CropCast_manuscript.pdf](docs/paper/CropCast_manuscript.pdf): the manuscript (Elsevier `elsarticle` format, for *Climate Services*)
 - [docs/paper/CropCast_overleaf.zip](docs/paper/CropCast_overleaf.zip): LaTeX source for Overleaf (New Project > Upload Project);
-  the same files are in [docs/paper/overleaf/](docs/paper/overleaf/)
+  the same files, with the highlights, are in [docs/paper/overleaf/](docs/paper/overleaf/)
 - [docs/paper/CropCast_manuscript.docx](docs/paper/CropCast_manuscript.docx) and `.md`: the Word version and its source
 - [docs/paper/likely_questions_and_answers.md](docs/paper/likely_questions_and_answers.md): answers for examiners and reviewers
 
@@ -55,15 +66,19 @@ synoptic stations (Palakkad, Thrissur, Coimbatore). Baseline: each station's own
 
 | Path | Contents |
 |---|---|
-| `research/` | Reproducible study: `fetch` → `dataset` → `evaluate` → `figures`, plus `monitor` for live verification |
-| `research/data/` | Paired forecast/observation table and ERA5 climatology (tracked); `raw/` downloads are gitignored |
-| `research/results/` | `metrics.json` (all scores, CIs, significance tests) |
-| `research/figures/` | Paper figures generated from `metrics.json` |
-| `backend/` | FastAPI app; `nwp_advisory.py` serves live forecasts; `nwp_models/` holds the trained models |
-| `frontend/` | React (Vite) dashboard |
-| `data/` | Palakkad locations, rice stage calendar, crop thresholds |
-| `research/datasets/paper_v1/`, `research/results/frozen/` | Frozen copies, with SHA-256 manifests, of the data and results behind the paper (`python -m research.freeze`) |
-| `docs/audit/` | Audit and design for continuous verification (start with `00_REVIEW_SUMMARY.md`) |
+| `backend/` | FastAPI app: `nwp_advisory.py` serves the forecasts, `decisions.py` the go/wait calls, `verify_api.py` the live record; `nwp_models/` holds the served model and its registry |
+| `frontend/` | React (Vite) application |
+| `data/` | Knowledge tables the app uses: rice stage calendar, crop thresholds, practices, advice |
+| `research/` | The study: `fetch` → `dataset` → `evaluate`, `served`, `rain_truth`, `experiments`, `experiments_cadence` → `paper_tables`, `paper_figures`; `registry.py` (model registry and promotion gate), `reproduce.py`, `freeze.py` |
+| `research/verify/` | Live verification: archive database, observation decoding (SYNOP, ERA5, IMERG), matching, scores, drift alerts |
+| `research/data/` | Paired forecast/observation table, ERA5 climatology, KAU bulletin forecasts, IMD sub-divisional rainfall; `raw/paper_v1/` frozen out-of-fold forecasts (other `raw/` downloads are gitignored) |
+| `research/datasets/paper_v1/`, `research/results/frozen/` | Frozen copies, with SHA-256 manifests, of the data and results behind the paper |
+| `research/results/`, `research/figures/` | Every result file and figure the paper and the app cite |
+| `docs/paper/` | The manuscript |
+| `docs/audit/` | Audits: `00_REVIEW_SUMMARY.md` (start here), the continuous-verification design K–Q, and the scientific audit of 4 November 2026 |
+| `docs/field_study/` | Farmer interview guide and the decision-value study design, for the field study that comes next |
+| `docs/review/` | The app's texts in four languages, for agronomist and native-speaker review |
+| `scripts/` | Windows task registration, the manuscript's Word build, the review export |
 
 ## Reproduce the study
 
@@ -75,6 +90,8 @@ python -m research.evaluate   # cross-validation, significance tests, trains bac
 python -m research.experiments  # hazard models: quantile-derived vs direct, deploys the best per hazard
 python -m research.rain_truth # ERA5-trained vs IMD-gauge-trained rain models, scored against the station
 python -m research.served     # the served forecast: EMOS + station calibration, verified at the stations; a registry candidate
+python -m research.experiments_cadence  # retraining schedules on the frozen 2026 hold-out (~8 min)
+python -m research.climate_context      # IMD sub-divisional rainfall summary for the study area
 python -m research.paper_tables   # research/results/paper_tables.md (all paper tables)
 python -m research.paper_figures  # research/figures/paper_fig*.png
 python scripts/build_manuscript_docx.py  # docs/paper/CropCast_manuscript.docx
@@ -86,8 +103,8 @@ python -m research.metrics    # self-check of the scoring functions
 
 ### Reproduce the paper's numbers exactly
 
-The daily update rebuilds the live pairs, so the live tables move away from the paper. The paper's data, out-of-fold forecasts and results are frozen, with SHA-256 hashes, by `python -m research.freeze`. The 2026 hold-out is closed at 2026-01-01 to 2026-10-28 (`config.HOLDOUT`); later days are scored only in the live record.
-- `python -m research.reproduce paper_v1` checks the hashes, re-runs `research.paper_tables` on the frozen data and compares every number with the frozen `paper_tables.json` (about 40 s; exit code 1 on any difference). It needs the out-of-fold copy in `research/data/raw/paper_v1/` (23 MB, not in git).
+The daily update rebuilds the live pairs, so the live tables move away from the paper. The paper's data, out-of-fold forecasts and results are frozen, with SHA-256 hashes, by `python -m research.freeze`; the retraining and climate-context results the paper adds are frozen in `research/results/frozen/paper_v1_supplement/`. The 2026 hold-out is closed at 2026-01-01 to 2026-10-28 (`config.HOLDOUT`); later days are scored only in the live record.
+- `python -m research.reproduce paper_v1` checks the hashes, re-runs `research.paper_tables` on the frozen data and compares every number with the frozen `paper_tables.json` (about 40 s; exit code 1 on any difference). The frozen out-of-fold forecasts it needs are in `research/data/raw/paper_v1/` (23 MB, in git).
 - With `CROPCAST_DATASET=paper_v1` set, every paper script (`tune`, `evaluate`, `experiments`, `rain_truth`, `served`, `paper_tables`, `paper_figures`) reads the frozen copy and writes only to `research/results/reproduced/paper_v1/`, never to the live results or models.
 
 ### Automatic daily update
@@ -135,7 +152,7 @@ Each forecast is matched only to an observation with the same window. The window
 
 **Retraining cadence.** `python -m research.experiments_cadence` compares static, quarterly, monthly, weekly, sliding and seasonal EMOS refits on the frozen 2026 hold-out. In `research/results/runs/cadence.json`, every Tmax refit during 2026 was significantly worse at the stations than the model trained to 2025, by +0.04 to +0.21 °C CRPS. For Tmin, only a 365-day sliding window helped (−0.029 °C). So refits are candidates for the gate, never automatic.
 
-## Run the app (CropCast)
+## Run the app
 
 ```bash
 cd backend && python -m uvicorn app:app --port 8000
@@ -237,6 +254,13 @@ Settings go in `.env` at the repository root (gitignored; the backend loads it a
 - Heat-day chances are reliable but not better than the station climatology at Palakkad and Thrissur.
 - The AI advisor on the free Gemini tier answers about 20 questions a day (one model call per question); a paid key is needed for real use.
 - Malayalam, Tamil and Hindi texts and the advice cards still need review by KAU / TNAU experts and native speakers.
+
+## Authorship and use of AI
+
+CropCast was built by Jishnu M as an MTech project. The code, the analyses and drafts of the manuscript were written
+with the assistance of Claude (Anthropic), an AI assistant; every result was produced by the code in this repository and
+reviewed by the author, and the commits record the assistance (`Co-Authored-By: Claude`). The manuscript declares this
+in its "Declaration of generative AI and AI-assisted technologies in the writing process".
 
 ## Future extensions
 

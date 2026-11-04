@@ -1,0 +1,22 @@
+{
+ "created_utc": "2026-11-04T19:19:44+00:00",
+ "git": {
+  "commit": "205cc033da2c991082b8cd7704b33e23c4667f44",
+  "working_tree_dirty": true
+ },
+ "files": [
+  {
+   "file": "cadence.json",
+   "sha256": "a0bc8c17f087f5d9a1c7aa889ca14e7dc94a350b1b6840d14d45d1dd439fac36",
+   "bytes": 4244,
+   "source": "research/results/runs/cadence.json"
+  },
+  {
+   "file": "climate_context.json",
+   "sha256": "4a27b66e9a1c2a47a0bbeba098216518d1ecddf4eea241a298cd30742939896c",
+   "bytes": 847,
+   "source": "research/results/climate_context.json"
+  }
+ ],
+ "kind": "results"
+}

@@ -16,13 +16,13 @@ import numpy as np
 import pandas as pd
 
 from . import metrics as M
-from .config import REPO, RESULTS, STATIONS
+from .config import HOLDOUT, REPO, RESULTS, STATIONS
 from .emos import EMOS, ppf
 from .paper_tables import holm
 from .served import L99
 
 DATA = REPO / "research" / "datasets" / "paper_v1" / "pairs.csv.gz"
-START, END, GAP = pd.Timestamp("2026-01-01"), pd.Timestamp("2026-10-28"), pd.Timedelta(days=7)
+START, END, GAP = pd.Timestamp(HOLDOUT[0]), pd.Timestamp(HOLDOUT[1]), pd.Timedelta(days=7)
 ARMS = {"static": ("static", None, False), "quarterly": ("QS", None, False), "monthly": ("MS", None, False),
         "weekly": ("7D", None, False), "sliding_365d": ("MS", 365, False), "seasonal_45d": ("MS", None, True)}
 

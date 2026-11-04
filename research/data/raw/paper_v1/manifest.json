@@ -1,0 +1,28 @@
+{
+ "created_utc": "2026-11-04T11:40:27+00:00",
+ "git": {
+  "commit": "00890229207432e6c45117b14fc2153a90b66b32",
+  "working_tree_dirty": true
+ },
+ "files": [
+  {
+   "file": "oof_stations.npz",
+   "sha256": "14f6ad92cf66eeed8d03ccd57222d38f0e76d744a4d5236d1585e355e74335bc",
+   "bytes": 16752327,
+   "source": "research/data/raw/oof_stations.npz"
+  },
+  {
+   "file": "oof_rain0830_stations.npz",
+   "sha256": "a3505fa99aa52c234c2b6fa4dbb26ec5db25948b1afd56df83b92187f3abe57e",
+   "bytes": 3695760,
+   "source": "research/data/raw/oof_rain0830_stations.npz"
+  },
+  {
+   "file": "oof_served_stations.npz",
+   "sha256": "bdabe99385dcae73961f3211d4dfcc31f5a04746b2cbb03ed02f790dabd563c2",
+   "bytes": 2724900,
+   "source": "research/data/raw/oof_served_stations.npz"
+  }
+ ],
+ "kind": "raw out-of-fold forecasts (gitignored copy)"
+}

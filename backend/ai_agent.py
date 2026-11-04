@@ -1,7 +1,5 @@
 """
-🤖 AI ADVISORY AGENT - Multi-Agent RAG System
-==============================================
-Retrieval-Augmented Generation for Agricultural Decision Support
+CropCast advisory agent: a rule-based, retrieval-augmented advisor for crop and weather questions.
 
 Features:
 1. Knowledge Base Indexing - Embeds local CSV data for semantic search
@@ -13,8 +11,7 @@ Architecture:
     Query → Intent Classification → Agent Selection →
     [Knowledge Retrieval + ML Prediction] → Reasoning → Response
 
-Author: AgriDSS Research Team
-Date: March 2026
+Part of CropCast (README.md). Written with the assistance of Claude (Anthropic).
 """
 
 import os

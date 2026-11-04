@@ -83,7 +83,9 @@ Heavy rain of 64.5 mm or more:
 - **Decision value.** Relative economic value is 0.48 for spraying, 0.34 for top-dressing and 0.57 for harvest and drying (1 = a perfect forecast, 0 = no better than always or never acting).
 - **Simulation.** The cost–loss simulation shows more value than the official forecast for spraying, drying and top-dressing at every cost ratio tested.
 
-**What is not yet shown.** We have not measured benefit on real farms: yield, money or time saved. That needs a field study with farmers. The app already collects anonymous "Was this useful?" feedback, and the farmer interview guide is in `docs/research/`.
+**How often should the model be retrained?** Not on a timetable. Refitting the served EMOS during 2026 made the maximum-temperature forecast worse under every schedule tested (quarterly, monthly, weekly, seasonal and a 365-day window; +0.04 to +0.21 °C CRPS, Holm p ≤ 0.001); only the 365-day window helped the minimum (−0.029 °C). So a refit is a candidate, and the registry replaces the served model only when the candidate passes a non-inferiority test on archived forecasts (`research/results/runs/cadence.json`, manuscript Section 4.7).
+
+**What is not yet shown.** We have not measured benefit on real farms: yield, money or time saved. That needs a field study with farmers. The app already collects anonymous "Was this useful?" feedback, and the farmer interview guide and the decision-value study design are in `docs/field_study/`.
 
 **The honest summary.** The project is valid as forecast science and decision verification. Its usefulness to farmers is supported by evidence, but not yet proven in the field.
 

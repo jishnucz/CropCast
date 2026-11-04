@@ -48,7 +48,9 @@ Thumbs.db
 secrets.json
 
 # Research pipeline: raw downloads and the live forecast log (regenerate with python -m research.fetch)
-research/data/raw/
+research/data/raw/*
+# ...except the frozen out-of-fold forecasts behind the paper (23 MB), so python -m research.reproduce runs from a clone
+!research/data/raw/paper_v1/
 backend/live_log.jsonl
 
 # Personal documents and the old Phase-1 material (kept locally, not part of the repository)
@@ -56,6 +58,9 @@ research_analysis/
 *.pptx
 *.docx
 *.pdf
+# ...except the manuscript itself, which the README links to
+!docs/paper/CropCast_manuscript.pdf
+!docs/paper/CropCast_manuscript.docx
 ~$*
 backend/site_cache.json
 backend/push_vapid.pem

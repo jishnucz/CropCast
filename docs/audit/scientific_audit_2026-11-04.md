@@ -82,7 +82,7 @@ CropCast is a careful, honest research prototype. The temperature post-processin
 
 ## 1. Previous audit verification
 
-The previous report is `docs/research/CROPCAST_AUDIT_2026-11-03.md` (§0 status table).
+The previous report (3 November 2026, §0 status table) is in the git history: `git show 205cc03:docs/research/CROPCAST_AUDIT_2026-11-03.md`.
 
 | Previous issue | Claimed fix | Actual verification | Status | Remaining problem |
 |---|---|---|---|---|

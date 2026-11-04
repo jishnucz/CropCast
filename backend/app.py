@@ -29,7 +29,7 @@ sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 RESULTS_FILE = Path(__file__).parent.parent / "research" / "results" / "metrics.json"
 
 app = FastAPI(
-    title="Palakkad Crop-Weather Advisory",
+    title="CropCast API",
     description="Post-processed GFS/ECMWF/ICON forecasts -> crop-stage hazard probabilities for Palakkad rice. "
                 "Verification results: research/results/metrics.json",
     version="3.0.0",
