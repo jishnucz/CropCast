@@ -4,13 +4,14 @@ Run: python -m research.verify.test_verify
 import datetime as dt
 import gzip
 import hashlib
+import io
 import json
 import sqlite3
 import sys
 import tempfile
 from pathlib import Path
 
-from . import db, ingest, match, report, synop, windows
+from . import db, imerg, ingest, match, report, synop, windows
 
 UTC = dt.timezone.utc
 
@@ -27,6 +28,27 @@ def _archive(root, model="ecmwf_ifs025", run="2026-11-04T00:00", location="Palak
     with open(root / "manifest.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps({"retrieved_utc": retrieved, "kind": "single_run", "status": 200, "sha256": sha, "model": model,
                             "run": run, "location": location, "run_ok": True, "retrieved_late": False}) + "\n")
+
+
+def _nc4(rate, lats, lons, units="mm/hr"):
+    """An IMERG-like netCDF-4 subset: /Grid/precipitation [time][lon][lat], as the OPeNDAP service returns."""
+    import h5py
+    import numpy as np
+    b = io.BytesIO()
+    with h5py.File(b, "w") as f:
+        g = f.create_group("Grid")
+        g["lat"], g["lon"] = np.array(lats), np.array(lons)
+        g.create_dataset("precipitation", data=np.full((1, len(lons), len(lats)), rate, dtype="f4")).attrs["units"] = units
+    return b.getvalue()
+
+
+class _Session:  # stands in for the Earthdata session: every request gets the same answer
+    def __init__(self, code, content=b""):
+        self.code, self.content, self.calls = code, content, 0
+
+    def get(self, url, params=None, timeout=None):
+        self.calls += 1
+        return type("R", (), {"status_code": self.code, "content": self.content, "text": ""})()
 
 
 def main():
@@ -71,12 +93,47 @@ def main():
     revs = con.execute("SELECT revision, value FROM weather_observations WHERE variable = 'precip' ORDER BY revision").fetchall()
     assert [tuple(r) for r in revs] == [(1, 5.2), (2, 6.1)], [tuple(r) for r in revs]
 
+    # IMERG Late: 48 half-hours summed over RAIN_0830, only when all are published; a refusal names the fix
+    assert imerg.window_total([1.0] * 48) == 24.0 and imerg.window_total([1.0] * 47) is None
+    assert imerg.window_total([1.0] * 47 + [-9999.9]) is None and imerg.window_total([1.0] * 47 + [float("nan")]) is None
+    s0, e0 = windows.bounds("RAIN_0830", dt.date(2026, 11, 4))
+    ents = [{"title": f"GPM_3IMERGHHL.07:3B-HHR-L.x.{k:04d}.{v}.HDF5", "links": [{"href": f"{imerg.OPENDAP}g{k}{v}"}],
+             "time_start": (s0 + dt.timedelta(minutes=30 * k)).strftime("%Y-%m-%dT%H:%M:%S.000Z")}
+            for k in range(-1, 49) for v in ("V07B", "V07C")]
+    gr = imerg.pick(ents, s0, e0)
+    assert len(gr) == 48 and min(gr) == s0 and all(n.endswith("V07C.HDF5") for _, n in gr.values())  # window only, newer version
+    locs = [("Palakkad", 10.78, 76.65), ("Thrissur", 10.517, 76.217)]
+    ib, jb = imerg.box(locs)
+    lats = [round(-89.95 + 0.1 * j, 2) for j in range(jb[0], jb[1] + 1)]
+    lons = [round(-179.95 + 0.1 * i, 2) for i in range(ib[0], ib[1] + 1)]
+    try:
+        imerg.read(_nc4(1.0, lats, lons, units="mm"))
+        raise AssertionError("wrong units accepted")
+    except ValueError:
+        pass
+    find = lambda d: gr if d == dt.date(2026, 11, 4) else {}
+    refused = imerg.ingest_imerg(con, today=dt.date(2026, 11, 6), session=_Session(403), find=find, save=lambda *a, **k: None, locs=locs)
+    assert imerg.APPROVE in refused["skipped"], refused
+    ok = _Session(200, _nc4(2.0, lats, lons))
+    assert imerg.ingest_imerg(con, today=dt.date(2026, 11, 6), session=ok, find=find, save=lambda *a, **k: None, locs=locs) == {"observations": 2}
+    calls = ok.calls
+    assert imerg.ingest_imerg(con, today=dt.date(2026, 11, 6), session=ok, find=find, save=lambda *a, **k: None, locs=locs) == {"observations": 0}
+    assert ok.calls == calls  # a stored window is not fetched again
+    o = con.execute("SELECT value, source_category, station_id FROM weather_observations WHERE source = 'imerg_late' AND"
+                    " location_id = 'Palakkad'").fetchone()
+    assert (o["value"], o["source_category"]) == (48.0, "satellite_estimate") and o["station_id"] == "imerg:Palakkad@10.75,76.65", dict(o)
+    assert match.obs_window("RAIN_0830", "imerg_late") == ("RAIN_0830", "exact") and match.obs_window("TMAX_ISTDAY", "imerg_late") is None
+
     # matching: same window only; the forecast's 24 x 1 mm on 4 Nov is scored against revision 2 (6.1 mm)
     c = match.match(con, now=dt.datetime(2026, 11, 6, tzinfo=UTC))
     assert c["verified"] >= 1, c
     v = con.execute("SELECT v.forecast, v.observed, v.observation_revision, v.match_class FROM forecast_verification v JOIN"
-                    " forecast_values fv ON fv.id = v.forecast_value_id WHERE fv.accumulation_window = 'RAIN_0830'").fetchone()
+                    " forecast_values fv ON fv.id = v.forecast_value_id WHERE fv.accumulation_window = 'RAIN_0830' AND"
+                    " v.reference_source = 'ogimet'").fetchone()
     assert (v["forecast"], v["observed"], v["observation_revision"], v["match_class"]) == (24.0, 6.1, 2, "exact"), dict(v)
+    v = con.execute("SELECT v.forecast, v.observed, v.reference_category FROM forecast_verification v JOIN forecast_values fv ON"
+                    " fv.id = v.forecast_value_id WHERE v.reference_source = 'imerg_late'").fetchone()
+    assert (v["forecast"], v["observed"], v["reference_category"]) == (24.0, 48.0, "satellite_estimate"), dict(v)  # never pooled
     assert match.obs_window("RAIN_UNKNOWN") is None and match.obs_window("RAIN_OM_ISTDAY") is None  # never against gauges
     assert match.obs_window("TMAX_ISTDAY") == ("TMAX_SYNOP12", "TEMP_DAY_APPROX")
     assert match.obs_window("TMAX_ISTDAY", "era5") == ("TMAX_ISTDAY", "exact")  # reanalysis is hourly: exact window

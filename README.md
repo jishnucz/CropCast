@@ -117,7 +117,7 @@ A personal PC is not a reliable archive host (`docs/audit/L_daily_ingestion_arch
 - every archived forecast, as issued: model runs from the archive, and the 07:00 issue with the raw inputs it used;
 - every IMD SYNOP report and the observations decoded from it, a corrected report being a new revision.
 
-Each forecast is matched only to an observation with the same window. The windows are rain 08:30–08:30 IST, the maximum to 17:30 IST, the minimum to 08:30 IST, and humidity and wind at the report hour. The served IST-day temperatures form a separate approximate class. Until the report arrives, the forecast stays waiting. Tests: `python -m research.verify.test_verify`.
+Each forecast is matched only to an observation with the same window. The windows are rain 08:30–08:30 IST, the maximum to 17:30 IST, the minimum to 08:30 IST, and humidity and wind at the report hour. The served IST-day temperatures form a separate approximate class. Until the report arrives, the forecast stays waiting. Two more references are scored apart, never pooled with the stations: ERA5 reanalysis at every location, and IMERG Late satellite rain on the 08:30 window (`research/verify/imerg.py`; needs `EARTHDATA_TOKEN` and, once, the GES DISC data archive approved in Earthdata Login; `python -m research.verify.imerg --check` tests access). Tests: `python -m research.verify.test_verify`.
 
 **The live record.** The Accuracy page shows yesterday's forecasts against yesterday's station reports, and a summary that appears after 30 days and is greyed until 90. Endpoints: `GET /api/verify/status|daily|summary|compare` (`backend/verify_api.py`).
 
@@ -189,8 +189,17 @@ App requests are logged too, with source `app`. The district-map warm-up and the
 
 Rain is scored on the 08:30–08:30 window on both sides. The prospective record started on 2026-11-03 (Palakkad), and on 2026-11-04 for Thrissur and Coimbatore.
 
-Optional environment variables: `JWT_SECRET`, `MONGO_URI`, `PRICE_API_KEY` (data.gov.in), `CORS_ORIGINS`, and
-`VITE_API_URL` for the frontend.
+Settings go in `.env` at the repository root (gitignored; the backend loads it at start, and variables already set in the environment win):
+
+| Variable | Used for |
+|---|---|
+| `GEMINI_API_KEY` | AI advisor (`backend/advisor_llm.py`); without it the rule-based advisor answers |
+| `JWT_SECRET` | Signs sign-in tokens; without it, every backend restart signs everyone out |
+| `EARTHDATA_TOKEN` | NASA Earthdata Login user token, for IMERG satellite rain; tokens expire after 60 days |
+| `DATA_GOV_API_KEY` | data.gov.in Open Government Data API key |
+| `MONGO_URI`, `CORS_ORIGINS` | Optional: user store, allowed frontend origins |
+
+`VITE_API_URL` goes in `frontend/.env` for a frontend served apart from the backend.
 
 ## Data sources
 
@@ -198,6 +207,8 @@ Optional environment variables: `JWT_SECRET`, `MONGO_URI`, `PRICE_API_KEY` (data
 - Reference: ERA5 via the Open-Meteo archive API; IMD 0.25° gauge-based gridded rainfall (imdpune.gov.in, 2024
   onward, published a year after it ends) as an independent check. NASA POWER is a further comparison only: its rain is
   MERRA-2/GEOS-IT model output, not a measurement
+- Satellite rain (live record only): NASA GPM IMERG Late, half-hourly, 0.1° (GES DISC collection GPM_3IMERGHHL V07,
+  through NASA CMR and Earthdata cloud OPeNDAP), summed over the 08:30–08:30 window. A satellite estimate, not a gauge
 - Station observations: IMD synoptic stations Palakkad (43335), Thrissur (43357) and Coimbatore (43321). FM-12 SYNOP
   from NOAA ISD (`noaa-global-hourly-pds`, to 2025-08-24, where NOAA's India feed stops) and raw SYNOP from Ogimet (WMO
   GTS, 2025 to the present). The two decodings agree on 98-100% of overlapping days (`research/results/station_sources.json`).

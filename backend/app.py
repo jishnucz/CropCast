@@ -6,13 +6,17 @@ import sys
 from pathlib import Path
 
 import requests
+from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-import auth
+# before auth reads JWT_SECRET; variables already set in the environment win over the file
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+
+import auth  # noqa: E402
 import crop_classifier
 import nwp_advisory
 from farmer_tools import router as farmer_router

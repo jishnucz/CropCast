@@ -11,7 +11,7 @@ from research.verify import db, report
 
 router = APIRouter(prefix="/api/verify", tags=["verification"])
 MATCH = ("exact", "TEMP_DAY_APPROX")
-REFERENCES = ("ogimet", "era5")  # IMD SYNOP stations; ERA5 reanalysis (never pooled)
+REFERENCES = ("ogimet", "era5", "imerg_late")  # IMD SYNOP stations; ERA5 reanalysis; IMERG Late satellite rain (never pooled)
 ARCHIVE = ("as_issued", "backfilled")
 
 

@@ -28,3 +28,4 @@ anthropic>=2.0
 google-genai>=2.0
 python-dotenv>=1.0
 PyYAML>=6.0  # research/promotion_criteria.yaml (research.registry)
+h5py>=3.8  # IMERG satellite rain subsets (research/verify/imerg.py)

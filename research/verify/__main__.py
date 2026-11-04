@@ -1,7 +1,8 @@
 """Daily verification pipeline: ingest forecasts and observations, match, quality report, drift alerts.
 
 Usage: python -m research.verify [--fetch-obs] [--db PATH]
-  --fetch-obs   first download the last week's SYNOP reports from Ogimet (research.fetch.fetch_ogimet, light use)
+  --fetch-obs   first download the last week's SYNOP reports from Ogimet (research.fetch.fetch_ogimet, light use), and
+                add IMERG Late satellite rain (research.verify.imerg; needs EARTHDATA_TOKEN)
 Run by research.update (07:00) and by the archive task (14:30, after the 08:30 IST report has arrived).
 """
 import argparse
@@ -9,7 +10,7 @@ import datetime as dt
 import json
 import subprocess
 
-from . import db, ingest, match, report
+from . import db, imerg, ingest, match, report
 
 
 def main(argv=None):
@@ -33,6 +34,11 @@ def main(argv=None):
         out["era5"] = ingest.ingest_era5(con)
     except Exception as e:
         out["era5"] = f"skipped: {e}"
+    if a.fetch_obs:
+        try:  # satellite rain reference (network; never blocks the station verification)
+            out["imerg_late"] = imerg.ingest_imerg(con)
+        except Exception as e:
+            out["imerg_late"] = f"skipped: {e}"
     out["match"] = match.match(con)
     yesterday = ((started + dt.timedelta(hours=5, minutes=30)).date() - dt.timedelta(days=1)).isoformat()
     out["quality"] = report.quality_report(con, yesterday)

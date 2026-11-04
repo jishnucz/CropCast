@@ -120,8 +120,9 @@ def daily(con, location, label_date, reference="ogimet"):
                     "qc_status": o["qc_status"], "revision": o["revision"], "category": o["source_category"], "forecasts": fc})
     pending = con.execute(
         "SELECT COUNT(*) FROM forecast_values fv JOIN forecast_runs fr ON fr.id = fv.forecast_run_id JOIN verification_status_history h"
-        " ON h.forecast_value_id = fv.id WHERE fr.location_id = ? AND fv.label_date = ? AND h.status = 'awaiting_observation' AND h.id ="
-        " (SELECT MAX(id) FROM verification_status_history WHERE forecast_value_id = fv.id)", (location, label_date)).fetchone()[0]
+        " ON h.forecast_value_id = fv.id WHERE fr.location_id = ? AND fv.label_date = ? AND h.reference_source = ? AND"
+        " h.status = 'awaiting_observation' AND h.id = (SELECT MAX(id) FROM verification_status_history WHERE forecast_value_id ="
+        " fv.id AND reference_source = ?)", (location, label_date, reference, reference)).fetchone()[0]
     return {"location": location, "date": label_date, "reference": reference, "observations": out, "forecasts_awaiting": pending}
 
 

@@ -16,6 +16,8 @@ const VAR = {
 const ALERT = { station_silent: "Station stopped reporting", grid_cell_changed: "Model grid cell changed",
   model_missing: "Model run missing from the archive", bias_shift: "Forecast bias shifted",
   coverage_drift: "The 80% range no longer holds 70–90% of the time" };
+const SOURCE = { rain_gauge: ["Measured", "rain gauge"], station_direct: ["Measured", "station"],
+  reanalysis: ["ERA5 estimate", "reanalysis"], satellite_estimate: ["Satellite estimate", "IMERG Late"] };
 const name = (m) => MODEL[m] || (m?.startsWith("legacy:") ? `Earlier model (${m.slice(7)})` : m);
 const n1 = (x) => (x == null ? "–" : x.toFixed(1));
 const STATIONS = ["Palakkad", "Thrissur", "Coimbatore"];
@@ -28,7 +30,7 @@ function Yesterday({ day }) {
       {rows.map((o) => (
         <div className="panel" key={`${o.variable}${o.window}`}><div className="panel-body stack">
           <strong>{VAR[`${o.variable}|${o.window}`]}</strong>
-          <div>{o.category === "reanalysis" ? "ERA5 estimate" : "Measured"}: <strong>{n1(o.observed)}</strong> <span className="muted">({o.category === "rain_gauge" ? "rain gauge" : o.category === "reanalysis" ? "reanalysis" : "station"}{o.revision > 1 ? `, corrected report ${o.revision}` : ""})</span></div>
+          <div>{(SOURCE[o.category] || SOURCE.station_direct)[0]}: <strong>{n1(o.observed)}</strong> <span className="muted">({(SOURCE[o.category] || SOURCE.station_direct)[1]}{o.revision > 1 ? `, corrected report ${o.revision}` : ""})</span></div>
           {o.forecasts.length ? (
             <table className="table"><tbody>{o.forecasts.map((f, i) => (
               <tr key={i}><td>{name(f.model_name)}{f.match_class !== "exact" ? " *" : ""}</td><td className="r">{n1(f.value)}</td>
@@ -74,9 +76,9 @@ export default function LiveRecord() {
     getJSON(`/api/verify/daily?location=${loc}&reference=${ref}`).then(setDay).catch(() => setDay(null));
     getJSON(`/api/verify/summary?lead=1&lead_type=issue&location=${loc}&reference=${ref}&group_by=model_name,variable,accumulation_window`).then(setExact).catch(() => setExact(null));
     if (ref === "ogimet") getJSON(`/api/verify/summary?lead=1&lead_type=issue&location=${loc}&match_class=TEMP_DAY_APPROX&group_by=model_name,variable,accumulation_window`).then(setApprox).catch(() => setApprox(null));
-    else setApprox(null);  // ERA5 is hourly: the served IST-day temperature is compared on its exact window
+    else setApprox(null);  // ERA5 is hourly (the IST-day temperature is compared on its exact window); IMERG is rain only
   }, [loc, ref]);
-  const locs = ref === "era5" ? Object.keys(st?.record_start || {}) : STATIONS;
+  const locs = ref === "ogimet" ? STATIONS : Object.keys(st?.record_start || {});
   if (st === false) return null;
   return (
     <section className="section">
@@ -86,6 +88,7 @@ export default function LiveRecord() {
       <div className="chip-row" role="group" aria-label="Checked against">
         <button className="chip" aria-pressed={ref === "ogimet"} onClick={() => { setRef("ogimet"); if (!STATIONS.includes(loc)) setLoc("Palakkad"); }}>IMD station reports</button>
         <button className="chip" aria-pressed={ref === "era5"} onClick={() => setRef("era5")}>ERA5 reanalysis, every location (a model estimate, not a measurement)</button>
+        <button className="chip" aria-pressed={ref === "imerg_late"} onClick={() => setRef("imerg_late")}>IMERG satellite rain, every location (an estimate, not a gauge)</button>
       </div>
       <div className="chip-row" role="group" aria-label="Location" style={{ marginTop: 8 }}>
         {locs.map((s) => <button key={s} className="chip" aria-pressed={s === loc} onClick={() => setLoc(s)}>{s}</button>)}

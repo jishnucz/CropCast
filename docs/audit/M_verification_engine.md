@@ -27,7 +27,7 @@ Valid date **Wednesday 4 November 2026**. IST = UTC + 5:30.
 | 29 Oct – 4 Nov, 14:30 and 02:30 | 00 and 12 UTC Single Runs: every run initialised before a window's start covers that window (§2) | NWP runs, `as_issued` |
 | 4 Nov, 19:30 | SYNOP 12 UTC 4 Nov arrives: Tmax for 4 Nov (`TMAX_SYNOP12`) | `observation_received`, then QC |
 | 5 Nov, 10:00 | SYNOP 03 UTC 5 Nov: Tmin for 5 Nov (night of 4→5) and 24 h rain **labelled 4 Nov** (`RAIN_0830`, 08:30 IST 4 Nov → 08:30 IST 5 Nov) | As above |
-| 5 Nov, 14:00 | IMERG Late, half-hourly to 5 Nov morning: `RAIN_0830` 4 Nov as `satellite_estimate` | Separate reference |
+| 6 Nov, 02:30 | IMERG Late, half-hourly to 5 Nov 08:30 IST (complete about 22:30 IST on 5 Nov, 14 h behind): `RAIN_0830` 4 Nov as `satellite_estimate` (implemented: `research/verify/imerg.py`) | Separate reference |
 | about 9–10 Nov | ERA5T hourly for 4 Nov: every window rebuilt from hours (`reanalysis`) | Separate reference |
 | about Jan–Feb 2027 | ERA5 final replaces ERA5T | Revision 2; affected records re-verified (§9) |
 | about 2027 | IMD gridded 2026 published | `gridded_observation` |

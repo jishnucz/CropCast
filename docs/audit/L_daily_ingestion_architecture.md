@@ -140,7 +140,7 @@ A separate job set. Categories are fixed and never merged: `station_direct`, `ra
 | ERA5T then ERA5 (Open-Meteo archive, or CDS) | `reanalysis` | Hourly T, rain, RH, wind, pressure | ERA5T about 5 days behind; final ERA5 about 2–3 months later, overwriting ERA5T (S9) | **Yes**: re-fetch at +3 months and store as revision 2 | CC BY 4.0 (S10) | Temperature close at Palakkad, rain poor (`README.md:161-163`) | Keep for all 14 locations; **fetch hourly** to build the 08:30 rain window (M §3) |
 | ERA5-Land | `reanalysis` | Soil moisture, T | Not checked | As ERA5 | CC BY 4.0 | Not investigated | Later, for the water balance |
 | NASA POWER (`fetch.py:170-183`) | `model_derived` (MERRA-2 / GEOS-IT, temperature **and rain**) | Daily | About 2 days (GEOS-IT) | MERRA-2 replaces GEOS-IT later | Not checked | The POWER daily API's response header named MERRA-2 (June–August 2026) and GEOS-IT (late October 2026) as the source of PRECTOTCORR at Palakkad, not IMERG (queried 4 November 2026) | **Not used as an observation:** another model analysis; ERA5 already covers reanalysis |
-| GPM IMERG Early / Late / Final | `satellite_estimate` | Half-hourly rain, 0.1° | About 4 h / 14 h / 3.5 months (S12) | Early, Late and Final are distinct products; store as `source = imerg_late` etc. | NASA open data (U) | Orographic biases in Kerala likely (not verified here) | Add Late (gap filling, research); never `rain_gauge` |
+| GPM IMERG Early / Late / Final | `satellite_estimate` | Half-hourly rain, 0.1° | About 4 h / 14 h / 3.5 months (S12) | Early, Late and Final are distinct products; store as `source = imerg_late` etc. | NASA open data (U) | Orographic biases in Kerala likely (not verified here) | **Implemented** (Late, `research/verify/imerg.py`): CMR lists the half-hours, Earthdata cloud OPeNDAP returns the study-area cells; never `rain_gauge` |
 | Meteostat | `model_derived` for Palakkad (`README.md:152-153`) | — | — | — | — | Its rain is model output | **Keep excluded** (not re-investigated) |
 | Farmer "raining here" reports (`backend/farmer_tools.py`) | Not in the six categories, so stored apart as `citizen_report` | Yes/no rain | Instant | — | — | Unvalidated | Never used in forecast metrics |
 
@@ -152,7 +152,7 @@ A separate job set. Categories are fixed and never merged: `station_direct`, `ra
 | `obs.synop_evening` | 19:30 | 14:00 | Ogimet again; brings the 12 UTC report (Tmax) |
 | `obs.era5` | 13:00 | 07:30 | Hourly ERA5T for D−8 … D−5; re-fetch at +90 days as revision |
 | `obs.power` | 13:15 | 07:45 | NASA POWER D−10 … D−2 |
-| `obs.imerg_late` | 14:00 | 08:30 | IMERG Late for D−1 |
+| `obs.imerg_late` | 14:30 and 02:30 (with the archive task) | 09:00 and 21:00 | IMERG Late for every window of the last 4 days whose 48 half-hours are out; the 02:30 run gets D−1 |
 | `obs.imd_gridded` | Monthly, 1st | — | Tries the previous year's file until it is published |
 
 Every report text and every downloaded file is stored raw with its hash. Decoded values carry `decoder_version`, so a decoding fix creates new values that point to the same raw report.

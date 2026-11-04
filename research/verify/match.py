@@ -17,7 +17,8 @@ from . import synop, windows as W
 
 METRIC_VERSION = "1"
 LV = np.round(np.arange(1, 20) * 0.05, 2)
-DEADLINES = {"ogimet": 10, "era5": 20}  # days after the window: SYNOP late reports, ERA5T's ~5-day lag (audit M 6.2)
+DEADLINES = {"ogimet": 10, "era5": 20, "imerg_late": 3}  # days after the window: late SYNOP reports, ERA5T's ~5-day
+# lag, IMERG Late's ~14 h (audit M 6.2)
 # same thresholds as backend/nwp_advisory.py EVENTS (checked in research/verify/test_verify.py)
 EVENTS = {"heavy_rain_64": ("precip", ">=", 64.5), "rain_35": ("precip", ">=", 35.5), "heat_35": ("tmax", ">=", 35.0),
           "heat_36": ("tmax", ">=", 36.0), "dry_day": ("precip", "<", 1.0), "rain_5": ("precip", ">=", 5.0),
@@ -28,7 +29,7 @@ ALLOWED = {None: {"awaiting_observation", "verified", "rejected"},
            "revised_observation_available": {"verified", "rejected"},
            "rejected": {"revised_observation_available"}}
 # reference -> locations it covers (None: every location). Never pooled: every score carries its reference and category
-REFERENCES = {"ogimet": tuple(synop.STATIONS.values()), "era5": None}
+REFERENCES = {"ogimet": tuple(synop.STATIONS.values()), "era5": None, "imerg_late": None}
 
 
 def check_transition(cur, new):
@@ -41,6 +42,8 @@ def obs_window(window, reference="ogimet"):
     window exists there exactly; a station reports only its own windows."""
     if reference == "era5":
         return (window, "exact") if window in W.SPANS or window.startswith("INST_") else None
+    if reference == "imerg_late":  # satellite rain, summed over the gauge window only
+        return (window, "exact") if window == "RAIN_0830" else None
     if window in W.SPANS and window not in ("TMAX_ISTDAY", "TMIN_ISTDAY") or window.startswith("INST_"):
         return window, "exact"
     for (fw, ow), cls in W.APPROX.items():
