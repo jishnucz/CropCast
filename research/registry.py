@@ -179,6 +179,106 @@ def consistency(a, b, days):
     return out
 
 
+SHORT_M = {"gfs_seamless": "gfs", "ecmwf_ifs025": "ecmwf", "icon_seamless": "icon"}
+_WIN = "CASE fv.variable WHEN 'tmax' THEN 'TMAX_ISTDAY' WHEN 'tmin' THEN 'TMIN_ISTDAY' ELSE 'RAIN_0830' END"
+_OBS = "CASE o.variable WHEN 'tmax' THEN 'TMAX_SYNOP12' WHEN 'tmin' THEN 'TMIN_SYNOP03' ELSE 'RAIN_0830' END"
+
+
+def replay_inputs(con):
+    """The raw NWP day values each scheduled 07:00 issue was made from (the live log, as ingested by research.verify),
+    one row per location, issue date, valid date and lead, joined to the station observation of that day."""
+    raw = pd.read_sql_query(
+        "SELECT fr.id AS run, fr.location_id AS location, fr.issue_date_ist AS issued, fr.model_name AS model, fv.variable,"
+        " fv.label_date AS date, fv.lead_day AS lead, fv.value FROM forecast_values fv JOIN forecast_runs fr ON"
+        " fr.id = fv.forecast_run_id WHERE fr.endpoint = 'live-log' AND fr.served = 0 AND fv.value_type = 'raw'"
+        f" AND fr.model_name IN ('gfs_seamless', 'ecmwf_ifs025', 'icon_seamless') AND fv.accumulation_window = {_WIN}", con)
+    if raw.empty:
+        return raw
+    raw = raw[raw.run == raw.groupby(["location", "issued", "model"]).run.transform("min")]  # first issue of a day
+    raw["col"] = np.where(raw.variable == "precip", "precip0830_", raw.variable + "_") + raw.model.map(SHORT_M)
+    X = raw.pivot_table(index=["location", "issued", "date", "lead"], columns="col", values="value").reset_index()
+    obs = pd.read_sql_query(
+        "SELECT o.location_id AS location, o.label_date AS date, o.variable, o.value FROM weather_observations o WHERE"
+        f" o.source = 'ogimet' AND o.qc_status = 'passed' AND o.accumulation_window = {_OBS} AND o.revision = (SELECT"
+        " MAX(revision) FROM weather_observations x WHERE x.source = o.source AND x.station_id = o.station_id AND"
+        " x.variable = o.variable AND x.accumulation_window = o.accumulation_window AND x.label_date = o.label_date)", con)
+    if obs.empty:
+        return obs
+    obs = obs.pivot_table(index=["location", "date"], columns="variable", values="value").add_prefix("stn_").reset_index()
+    return X.merge(obs, on=["location", "date"], how="inner")
+
+
+def replay(version, X):
+    """19-quantile forecasts a registry version would have issued for replay inputs X (features built as
+    backend/nwp_advisory.forecast builds them), per variable."""
+    from .evaluate import LV
+    from .served import season_of
+    pack, d = _pack(version), REG / version
+    clim = pd.read_csv(d / "climatology_mean.csv").set_index(["location", "doy"])
+    locs = pd.read_csv(d / "locations.csv").set_index("location")
+    Z = X.copy()
+    dates = pd.to_datetime(Z.date)
+    Z["doy"] = np.minimum(dates.dt.dayofyear, 365).values
+    Z["sin_doy"], Z["cos_doy"] = np.sin(2 * np.pi * Z.doy / 365), np.cos(2 * np.pi * Z.doy / 365)
+    for c in ("latitude", "longitude", "elevation_m"):
+        Z[c] = Z.location.map(locs[c])
+    for m in SHORT_M.values():
+        for col in (f"tmax_{m}", f"tmin_{m}", f"precip0830_{m}"):
+            if col not in Z:
+                Z[col] = np.nan
+        Z[f"precip_{m}"] = Z[f"precip0830_{m}"]  # the served rain model reads the 08:30 window
+    season = season_of(dates)
+    out = {}
+    for v in VARS:
+        Z[f"clim_mean_{v}"] = [clim.loc[(l, int(y)), f"clim_mean_{v}"] for l, y in zip(Z.location, Z.doy)]
+        mu, sd, _ = pack.params(Z, v)
+        q, ok = np.full((len(Z), len(LV)), np.nan), ~np.isnan(mu)
+        if ok.any():
+            q[ok] = pack.quantiles(v, mu[ok], sd[ok], np.asarray(season)[ok], LV)
+        out[v] = q
+    return out
+
+
+def skill(candidate, champion, crit, con=None):
+    """Gate B skill (audit O 4.2): both versions replayed on the same archived inputs, scored at the IMD stations, on
+    valid dates after both training cut-offs plus the buffer. Non-inferior when the upper 95% CI bound of the daily mean
+    CRPS difference (candidate - champion) is below the margin, for every variable."""
+    from . import metrics as M
+    from .evaluate import LV
+    from .verify import db as vdb
+    res = {"min_days": crit["evaluation"]["min_days"], "variables": {}}
+    if con is None:
+        if not vdb.DB.exists():
+            return res | {"verdict": "insufficient_data", "eligible_days": 0}
+        con = vdb.connect_readonly()
+    tt = max(manifest(candidate)["trained_through"], manifest(champion)["trained_through"])
+    res["after"] = (pd.Timestamp(tt) + pd.Timedelta(days=crit["evaluation"]["buffer_days"])).date().isoformat()
+    X = replay_inputs(con)
+    X = X[X.date > res["after"]].reset_index(drop=True) if len(X) else X
+    res["eligible_days"] = int(X.date.nunique()) if len(X) else 0
+    if not len(X):
+        return res | {"verdict": "insufficient_data"}
+    qa, qb = replay(candidate, X), replay(champion, X)
+    verdicts = []
+    for v in VARS:
+        y = X[f"stn_{v}"].values.astype(float) if f"stn_{v}" in X else np.full(len(X), np.nan)
+        ok = ~np.isnan(y) & ~np.isnan(qa[v][:, 0]) & ~np.isnan(qb[v][:, 0])
+        days = int(X.date[ok].nunique())
+        if days < res["min_days"]:
+            res["variables"][v] = {"days": days, "verdict": "insufficient_data"}
+            verdicts.append("insufficient_data")
+            continue
+        d = pd.Series(M.qs_crps(y[ok], qa[v][ok], LV) - M.qs_crps(y[ok], qb[v][ok], LV)).groupby(X.date[ok].values).mean()
+        lo, hi = M.block_bootstrap_ci(d.values)
+        margin = crit["primary_noninferiority"][v]
+        verdict = "non_inferior" if hi < margin else "worse"
+        res["variables"][v] = {"days": days, "delta": float(d.mean()), "ci95": [float(lo), float(hi)], "margin": margin,
+                               "dm_p": float(M.diebold_mariano(d.values)[1]), "verdict": verdict}
+        verdicts.append(verdict)
+    overall = "worse" if "worse" in verdicts else "non_inferior" if all(x == "non_inferior" for x in verdicts) else "insufficient_data"
+    return res | {"verdict": overall}
+
+
 def evaluate(version):
     crit = yaml.safe_load(CRITERIA.read_text(encoding="utf-8"))
     committed = subprocess.run(["git", "log", "-1", "--format=%cI", "--", str(CRITERIA.relative_to(REPO))], cwd=REPO,
@@ -192,17 +292,16 @@ def evaluate(version):
     cons = consistency(version, champ, c["check_days"])
     cons_ok = all(cons[v]["mean_abs_diff"] <= c["max_mean_abs_diff"][v] and
                   c["sigma_ratio"][0] <= cons[v]["sigma_ratio"] <= c["sigma_ratio"][1] for v in VARS)
-    # skill on forecasts made after both cut-offs from archived as-issued inputs (audit O 4.2, gate B)
-    # shortcut: the replay of a candidate on archived inputs is not built yet, so skill reports no eligible days; with
-    # on_insufficient_data = reject the champion stays unless the owner overrides (logged)
-    skill = {"verdict": "insufficient_data", "eligible_days": 0, "min_days": crit["evaluation"]["min_days"]}
-    passed = cons_ok and skill["verdict"] == "non_inferior"
+    # skill: both versions replayed on the archived 07:00 inputs after both cut-offs (audit O 4.2, gate B); with
+    # on_insufficient_data = reject the champion stays until enough days exist, unless the owner overrides (logged)
+    sk = skill(version, champ, crit)
+    passed = cons_ok and sk["verdict"] == "non_inferior"
     status = "passed" if passed else "rejected"
     rep = {"version": version, "champion": champ, "criteria_version": crit["version"], "criteria_sha256": sha256(CRITERIA),
-           "consistency": cons, "consistency_ok": cons_ok, "skill": skill, "status": status,
+           "consistency": cons, "consistency_ok": cons_ok, "skill": sk, "status": status,
            "reasons": ([] if cons_ok else ["forecasts differ from the champion's beyond the consistency limits"]) +
-                      ([] if skill["verdict"] == "non_inferior" else [f"skill: {skill['verdict']} ({skill['eligible_days']} of "
-                                                                      f"{skill['min_days']} days after both cut-offs)"])}
+                      ([] if sk["verdict"] == "non_inferior" else [f"skill: {sk['verdict']} ({sk['eligible_days']} days after both"
+                                                                   f" cut-offs; {sk['min_days']} needed per variable)"])}
     out = RESULTS / "runs" / f"gate_{version}_{dt.datetime.now():%Y%m%d%H%M%S}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(rep, indent=1), encoding="utf-8")
