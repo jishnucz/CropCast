@@ -8,7 +8,7 @@
 
 ## Abstract
 
-Smallholder paddy farmers in Palakkad district, Kerala, decide daily whether to spray, top-dress fertiliser or sun-dry their harvest, guided by a deterministic district forecast issued twice a week. We post-processed day-1 to day-6 forecasts from GFS, ECMWF IFS and ICON for 14 locations over 968 days (March 2024 to October 2026; 81,214 forecast–observation pairs), comparing climatology, the raw ensemble, linear MOS, EMOS, LightGBM, a quantile neural network and a Transformer against three IMD synoptic stations with blocked cross-validation and a clean 2026 hold-out. EMOS matched or beat every machine-learning method; the neural models were significantly worse for minimum temperature (Holm-adjusted p ≤ 0.003). Training rain models on gauge-based IMD gridded rain rather than ERA5 lowered rain CRPS at the stations by 0.12–0.23 mm (p ≤ 0.002). A probability-integral-transform map fitted leave-one-station-out cut maximum-temperature CRPS by 21% and raised 80% interval coverage from 0.51 to 0.76; rain was already reliable and was left uncalibrated. On 1,652–1,701 days matched to the official IMD district forecast, the served median had lower errors for maximum temperature (1.40 vs 2.40 °C), minimum temperature (0.80 vs 1.78 °C) and rain (6.39 vs 7.40 mm; significant for rain, Holm p = 0.003). The application's go/wait calls for field work, verified exactly as served, were right on 91–95% of “go” days, with relative economic value 0.27–0.57. Refitting the model during 2026 made maximum temperature worse under every schedule tested. Heat-day probabilities were reliable but did not beat the station climatology at two of the three stations.
+Smallholder paddy farmers in Palakkad district, Kerala, decide daily whether to spray, top-dress fertiliser or sun-dry their harvest, guided by a deterministic district forecast issued twice a week. We post-processed day-1 to day-6 forecasts from GFS, ECMWF IFS and ICON for 14 locations over 968 days (March 2024 to October 2026) and compared climatology, the raw ensemble, MOS, EMOS, LightGBM, a quantile neural network and a Transformer at three IMD synoptic stations, with blocked cross-validation and a clean 2026 hold-out. EMOS matched or beat every machine-learning method and was significantly better than both neural models for minimum temperature (Holm-adjusted p ≤ 0.003). Learning rain from gauge-based IMD gridded data instead of ERA5 lowered rain CRPS by 0.12–0.23 mm (p ≤ 0.002), and a station calibration map cut maximum-temperature CRPS by 21%, raising 80% interval coverage from 0.51 to 0.76. On 1,652–1,701 matched days, the served forecast had lower errors than the official IMD district forecast for maximum temperature (1.40 vs 2.40 °C), minimum temperature (0.80 vs 1.78 °C) and rain (6.39 vs 7.40 mm; significant for rain, Holm p = 0.003). Its go/wait calls for field work, verified exactly as served, were right on 91–95% of “go” days, with relative economic value 0.27–0.57. A model trained once kept its skill through 2026, whereas refitting on a timetable degraded maximum temperature. Heat-day probabilities were reliable, although not yet more skilful than station climatology at two stations. The method needs only free data and modest computing, so other districts can repeat it.
 
 **Keywords:** statistical post-processing; EMOS; probabilistic forecasting; agrometeorological advisory; calibration; Kerala; smallholder agriculture; decision value
 
@@ -24,8 +24,8 @@ Five lessons stand out for advisory services:
 1. Choose the training truth carefully. Learning rain from gauge-based IMD gridded data improved forecasts more than any choice of model, and deep learning gave no gain over the simple method with less than three years of data.
 2. Check forecasts at the point scale. Before calibration to the stations, the forecast's “likely range” for the daytime high held only half the time; after it, about three times in four. A range that is too narrow misleads farmers about how certain the forecast is.
 3. Publish the decisions' track record, not only forecast skill. A statement such as “when we said spray, it stayed dry nine times in ten” is something a farmer can judge, and it can be checked.
-4. Do not retrain on a timetable by default. Refitting the model every week, month or quarter during 2026 made the daytime-high forecast worse. A new model should replace the old one only after it verifies at least as well on archived forecasts.
-5. Say when a forecast is no better than the usual weather. Here, the chance of a 35 °C day at two of the three stations was no better than the station's own climatology, and the service labels it as a rough guide.
+4. Do not retrain on a timetable by default. A model trained once kept its skill through the following year, while refitting it every week, month or quarter made the daytime-high forecast worse. Replace the model only when a new one verifies at least as well on archived forecasts.
+5. Be open about skill. Where the chance of a 35 °C day is no better than the usual weather for the date, as at two of the three stations here, the service says so and labels it as a rough guide.
 
 The code, data and verification records are open, so other districts can repeat the analysis with their own stations.
 
@@ -46,11 +46,14 @@ Statistical post-processing of numerical weather prediction (NWP) output is the 
 - non-homogeneous Gaussian regression, or EMOS, for temperature (Gneiting et al., 2005);
 - censored or heteroscedastic logistic regression for precipitation (Messner et al., 2014).
 
-Neural-network post-processing can beat them when large training sets are available (Rasp and Lerch, 2018; Schulz and Lerch, 2022). Most of that evidence comes from Europe and North America, from long reforecast archives, and from verification against dense station networks or reanalyses.
+Machine-learning methods, from quantile regression forests (Taillardat et al., 2016) to neural networks (Rasp and Lerch, 2018; Schulz and Lerch, 2022), can beat them when large training sets are available, and putting such methods into operation is an active field (Haupt et al., 2021). Most of that evidence comes from Europe and North America, from long reforecast archives, and from verification against dense station networks or reanalyses.
+
+In India, multi-model ensemble techniques have improved medium-range rainfall forecasts (Durai and Bhardwaj, 2014), and reviews of the agrometeorological advisory services report economic benefits for the farmers who use them (Maini and Basu, 2016). The value of forecast information to farmers depends on how well it matches their decisions and how it reaches them (Hansen, 2002; Hansen et al., 2011), and such services need evaluation of their own (Vaughan and Dessai, 2014).
 
 **What "point scale" means.** By the point scale we mean the scale of a single field or rain gauge.
 - Global models and gridded datasets describe averages over boxes of about 10–30 km (0.25° for ECMWF IFS, GFS and the IMD rain grid). A crop experiences the rain and temperature at one place, where a passing shower may bring 40 mm or nothing at all.
 - Producing forecasts for points from gridded model output is the original purpose of model output statistics (Glahn and Lowry, 1972). A statistical model learns, from past forecast–observation pairs, how the grid values relate to what is measured at a station, including how much more variable the point is than the box.
+- Verified against points, even a perfect forecast of the grid-box average would score poorly (Göber et al., 2008).
 - The point forecast does not claim to know the weather in a field exactly; its probabilities express the small-scale uncertainty that remains.
 - Verifying at weather stations, rather than against a gridded analysis, therefore tests the forecast at the scale at which farm decisions are made.
 
@@ -78,7 +81,7 @@ The forecasts feed an open farm-advisory application, described briefly in Secti
 
 ### 2.1 Study area
 
-Palakkad district (about 10.5–11.1° N, 76.2–76.9° E) lies in the 40 km-wide Palakkad Gap. The gap lets the south-west monsoon (June–September) and the north-east monsoon (October–December) through the Western Ghats. Paddy is grown in up to three seasons (Virippu, Mundakan and, where irrigation allows, Puncha), alongside coconut, banana, tapioca and vegetables. In IMD's sub-divisional rainfall record for 1901–2017 (India Meteorological Department, 2026), the Kerala sub-division receives 2,914 mm a year on average, 69% of it in June–September and 17% in October–December, while Tamil Nadu, which includes Coimbatore, receives about 940 mm, 47% of it in October–December.
+Palakkad district (about 10.5–11.1° N, 76.2–76.9° E) lies in the 40 km-wide Palakkad Gap. The gap lets the south-west monsoon (June–September) and the north-east monsoon (October–December) through the Western Ghats. Paddy is grown in up to three seasons (Virippu, Mundakan and, where irrigation allows, Puncha), alongside coconut, banana, tapioca and vegetables. In IMD's sub-divisional rainfall record for 1901–2017 (India Meteorological Department, 2026), the Kerala sub-division receives 2,914 mm a year on average, 69% of it in June–September and 17% in October–December, while Tamil Nadu, which includes Coimbatore, receives about 940 mm, 47% of it in October–December. Kerala's seasonal rainfall has also changed over the twentieth century (Krishnakumar et al., 2009).
 
 Forecasts are made for 12 block-level locations in the district. Two further locations sit at the IMD synoptic stations of Thrissur (west of the gap, Kerala midland) and Coimbatore (east of the gap, in the Tamil Nadu rain shadow). This gives 14 locations and three station climates (Figure 1).
 
@@ -116,7 +119,7 @@ At the three stations, ERA5 daily rain correlates poorly with gauge rain (r = 0.
 
 **Station climatology.** A climatology for each station uses all NOAA ISD reports before 2024. Near-complete years are 2016–2023 at Palakkad, 2019–2022 at Thrissur, and 2006–2023 (rain) or 2013–2023 (temperature) at Coimbatore. It takes all values within ±15 days of the calendar date. This is the reference "usual weather for the date" at a point, and it is a harder baseline than ERA5 climatology.
 
-**Official forecast.** The IMD medium-range district forecast was parsed from 211 KAU agromet advisory bulletins for Palakkad and Thrissur (September 2024 – October 2026). It was matched to our forecasts by location, valid date and lead day.
+**Official forecast.** The IMD medium-range district forecast was parsed from 211 KAU agromet advisory bulletins for Palakkad and Thrissur (September 2024 – October 2026). It was matched to our forecasts by location, valid date and lead day. Every parsed value keeps the address of its source bulletin, and in a random sample of five bulletins covering both bulletin layouts all 75 values matched the PDFs.
 
 ## 3 Methods
 
@@ -135,7 +138,7 @@ The methods:
 - **QRNN:** a quantile regression network with a non-crossing cumulative softplus output head.
 - **Transformer:** a model-token Transformer encoder (Vaswani et al., 2017) over the three forecasts.
 
-Both neural models are trained with the pinball loss.
+Both neural models are trained with the pinball loss; their settings were fixed in advance rather than tuned. Appendix A lists the settings of all three machine-learning models.
 
 **Training targets.**
 - Temperature models learn ERA5.
@@ -312,14 +315,14 @@ Using the 08:30–08:30 IST window for the model rain, instead of the calendar d
 Table 2 summarises the served forecast against the station climatology.
 
 **Temperature.**
-- Without calibration, Tmax CRPS (1.150 °C) is *worse* than the station climatology (0.978 °C; CRPSS −0.18). The forecast is too cold (bias −1.03 °C) and far too sharp: the 80% interval covers 0.51 of cases.
+- Without calibration, Tmax CRPS (1.150 °C) is worse than the station climatology (0.978 °C; CRPSS −0.18). The forecast is too cold (bias −1.03 °C) and far too sharp: the 80% interval covers 0.51 of cases.
 - The leave-one-station-out PIT map removes the bias (+0.12 °C) and raises coverage to 0.76. It reduces CRPS by 0.249 °C (95% CI −0.321 to −0.173; p = 1 × 10⁻⁹) to 0.903 °C (CRPSS +0.077).
 - The 2026 hold-out confirms this: Tmax CRPS 1.132 → 0.854, CRPSS +0.096, coverage 0.76.
 - For Tmin, calibration improves CRPS from 0.595 to 0.556 °C (p = 0.0003; CRPSS +0.177). The hold-out gives 0.627 → 0.542 (CRPSS +0.214), with coverage 0.82.
 
 **Rain.**
 - EMOS trained on gauge-gridded rain is already reliable at the stations (Figure 3). Its dry-day probabilities closely follow the observed frequencies (reliability error 0.0009). Its 80% interval covers 0.89 of cases.
-- The station map *worsened* rain CRPS (+0.057 mm, p = 0.0001), so rain is served uncalibrated.
+- The station map worsened rain CRPS (+0.057 mm, p = 0.0001), so rain is served uncalibrated.
 - Served rain has CRPSS +0.098 against the station climatology (hold-out +0.074).
 - Its Brier skill scores against station climatology are positive for dry days (+0.13), ≥ 2.5 mm (+0.10), ≥ 35.5 mm (+0.14) and ≥ 64.5 mm (+0.12).
 
@@ -464,13 +467,9 @@ A forecast that is too sharp misleads a farmer about how certain the "likely ran
 
 **The calibration is not universal.** The station map helps temperature substantially but degrades rain, which is already reliable. The adoption rule in Section 3.4 prevents an ineffective step from being applied by default.
 
-### 5.3 Heat days
+### 5.3 Heat days: where the forecast can improve next
 
-Reliable but low-skill heat probabilities at Palakkad and Thrissur show the limits of a 3-predictor post-processor in a climate with small day-to-day Tmax variance in the hot season. Possible remedies are:
-- predictors that carry station memory, such as the previous days' observed Tmax;
-- blending with the station climatology.
-
-Both require observations at the farm and are left for future work. Meanwhile the application labels heat-day chances as a rough guide.
+Heat-day probabilities are reliable and discriminate well (AUC 0.96), but at Palakkad and Thrissur they are not yet sharper than the station's own climatology. With three predictors, the post-processor sees little of the small day-to-day variation of Tmax in the hot season. Predictors that carry station memory, such as the previous days' observed Tmax, and blending with the station climatology are the natural next steps; both need observations near the farm. Until then the application presents heat-day chances as a rough guide.
 
 ### 5.4 Verify the decision, not only the forecast
 
@@ -486,32 +485,26 @@ Whatever the cause, the practical rule is to treat every refit as a candidate an
 
 ### 5.6 Limitations
 
-- **Record length.** 2.7 years: two and a half south-west monsoons and two north-east monsoons. Year-to-year variability is barely sampled.
-- **Truth.**
-  - Three stations, one in a different climate (Coimbatore). Transferring the station map to the 11 block locations without stations is an assumption; leave-one-station-out results suggest it works for Tmin and partly for Tmax.
-  - IMD gridded rain is built from IMD gauges, probably including the three stations, so the two rain truths are not independent.
-- **Data assumptions.** The rule "missing precipitation group = 0 mm" in SYNOP has been checked against a second decoding but not against an independent gauge.
-- **Time windows.** Temperature forecasts are for the IST calendar day, while the stations report the maximum at 17:30 IST and the minimum at 08:30 IST. Both windows contain the afternoon peak and the pre-dawn minimum, but they can disagree on some days: after a warm evening before a rainy day, or with a cold evening after a storm. This affects all methods alike.
-- **Calibration in cross-validation.** The leave-one-station-out map for a station is fitted on the other stations' out-of-sample PITs from the whole period, so it shares weather days with stations 50–100 km away. The clean 2026 test, with the map fitted on pre-2026 PITs only, gives similar results (Tmax CRPS 0.854, 80% coverage 0.76).
-- **Archived forecasts are a reconstruction.** The lead-time archive gives each hour the value predicted about 24·N h before it. A forecast issued at 07:00 IST uses the newest runs then available: 18 UTC for GFS and ICON, 12 UTC for ECMWF (whose 00 UTC run was complete on Open-Meteo at 08:07 UTC on 4 November 2026). So an operational lead day is roughly 10–16 h older than a research lead day (estimate), and operational skill may be slightly lower. An archive of the runs as issued started on 4 November 2026 (raw model runs from 1 November) and will measure the difference.
-- **Official comparison.** Covers Palakkad and Thrissur only. The bulletins' 5-day horizon limits it to leads 1–5.
-- **Decision value.** Simulated, not observed. The application's advice texts await review by KAU agronomists and native speakers.
-- **Retraining test.** One year, and the uncalibrated temperature forecast only.
-- **Live verification.** Every issued forecast has been archived since 3 November 2026 and is matched automatically to IMD station reports, ERA5 and IMERG satellite rain, but this record is not yet long enough to report.
-- **Application features not evaluated.** The decision track record is computed at three stations and transferred to the block locations. The morning alerts, the language-model advisor and the field-marking tools have not yet been evaluated with farmers.
+- **Record and stations.** 2.7 years (two and a half south-west and two north-east monsoons) and three stations, one in the Tamil Nadu rain shadow. Transferring the station calibration and the decision track record to the 11 block locations without a station is an assumption, which the leave-one-station-out results support for Tmin and partly for Tmax; in cross-validation the map also shares weather days across stations, although the clean 2026 test gives similar results.
+- **Truth.** IMD gridded rain probably includes the three station gauges, so the two rain truths are not independent. The rule "missing SYNOP precipitation group = 0 mm" was checked against a second decoding only.
+- **Time windows.** Temperature forecasts are for the IST calendar day, while the stations report the maximum at 17:30 IST and the minimum at 08:30 IST. The windows share the afternoon peak and the pre-dawn minimum, and any mismatch affects all methods alike.
+- **Archive.** The lead-time archive is a reconstruction: a forecast issued at 07:00 IST uses runs roughly 10–16 h older than the archive's lead days (an estimate), so operational skill may be slightly lower.
+- **Neural settings.** Fixed settings and one seed; tuned or ensembled networks might do somewhat better, although with three predictors we do not expect large gains.
+- **Scope.** The official comparison covers Palakkad and Thrissur at leads 1–5, decision value is simulated, the retraining test covers one year, and the application's texts and features have not yet been evaluated with farmers.
+- **Next.** Every issued forecast has been archived since 3 November 2026 and is matched automatically to IMD station reports, ERA5 and IMERG satellite rain; this prospective record and a field study with farmers are the next steps.
 
 ## 6 Conclusions
 
-For a smallholder district in Kerala with three model forecasts and 2.7 years of data:
+For a smallholder district in Kerala with three free model forecasts and 2.7 years of data, the study shows that:
 
-1. **Simple distributional regression is the right default.** EMOS matched or beat LightGBM, a quantile neural network and a Transformer at IMD stations.
-2. **The training truth matters more than the method.** Learning rain from gauge-based gridded data, and calibrating temperature to the point scale, gave the largest gains. Calibration must be checked variable by variable: it helped temperature and hurt rain.
-3. **It beats what farmers receive today.** A single calibrated distribution per variable gives consistent probabilities, survives a missing model, has lower errors than the official IMD district forecast and detects some heavy-rain days the official forecast misses.
+1. **A simple method is enough.** EMOS matched or beat LightGBM, a quantile neural network and a Transformer at the IMD stations, with far fewer parameters.
+2. **The training truth matters more than the method.** Learning rain from gauge-based gridded data and calibrating temperature to the point scale gave the largest gains; checking each variable kept calibration away from rain, where it did not help.
+3. **It improves on what farmers receive today.** One calibrated distribution per variable gives consistent probabilities, survives a missing model and had lower errors than the official IMD district forecast, including heavy-rain days the official forecast missed.
 4. **It promises decision value.** The simulation shows higher value for spraying, drying and top-dressing.
-5. **The decisions themselves verify.** The go/wait calls the application actually shows stayed right on 91–95% of "go" days, with relative economic value 0.27–0.57 across jobs and test periods.
-6. **Retrain only when it verifies better.** Refitting during 2026 made the maximum-temperature forecast worse under every schedule tested.
+5. **The decisions themselves verify.** The go/wait calls the application shows were right on 91–95% of "go" days, with relative economic value 0.27–0.57.
+6. **A model trained once stays good.** It kept its skill for a year, so a refit should replace it only when it verifies better.
 
-Honest limits remain: heat days near the threshold, extreme rain amounts, and a short record. Confirming farm-level value needs longer records, more gauges and a field study with farmers.
+The next steps are a longer record, more gauges and a field study with farmers. Sharper heat-day probabilities and better amounts on extreme-rain days are the clearest targets for improvement.
 
 ---
 
@@ -541,19 +534,38 @@ During the preparation of this work the author used Claude (Anthropic) in order 
 
 The author declares no competing interests.
 
+## Appendix A. Settings of the machine-learning models
+
+LightGBM settings were chosen among six candidates by training on January–September 2025 and validating on October–December 2025 (`research/results/tuning.json`). The neural settings were fixed in advance and not tuned, and each network was trained once with a single random seed.
+
+| Model | Settings |
+|---|---|
+| All | Inputs: the three model forecasts, lead, sine and cosine of the day of year, latitude, longitude, elevation and the ERA5 climatological mean; LightGBM and QRNN also get the ensemble mean and standard deviation. Output: 19 quantile levels (0.05–0.95). |
+| LightGBM | One gradient-boosted model per quantile level: 400 trees, learning rate 0.02, 4 leaves, at least 800 samples per leaf, row and column subsampling 0.8. |
+| QRNN | Two hidden layers of 64 units (GELU), dropout 0.1; a monotone output head keeps the quantiles in order. |
+| Transformer | One context token and one token per NWP model (forecast and forecast minus climatology, plus a learned model embedding); width 32, 4 attention heads, 2 encoder layers, feed-forward width 64, dropout 0.1; monotone output head. |
+| Neural training | Pinball loss; standardised inputs and target; AdamW with learning rate 2 × 10⁻³, a one-cycle schedule and weight decay 10⁻⁴; 25 epochs, batch size 1,024; no early stopping; one seed. |
+
 ## References
 
 - Allen, R.G., Pereira, L.S., Raes, D. and Smith, M. (1998) *Crop evapotranspiration: guidelines for computing crop water requirements.* FAO Irrigation and Drainage Paper 56. Rome: FAO.
 - Bouman, B.A.M., Lampayan, R.M. and Tuong, T.P. (2007) *Water management in irrigated rice: coping with water scarcity.* Los Baños: International Rice Research Institute.
 - Diebold, F.X. and Mariano, R.S. (1995) Comparing predictive accuracy. *Journal of Business & Economic Statistics*, 13, 253–263.
+- Durai, V.R. and Bhardwaj, R. (2014) Forecasting quantitative rainfall over India using multi-model ensemble technique. *Meteorology and Atmospheric Physics*, 126, 31–48.
 - Glahn, H.R. and Lowry, D.A. (1972) The use of model output statistics (MOS) in objective weather forecasting. *Journal of Applied Meteorology*, 11, 1203–1211.
 - Gneiting, T. and Raftery, A.E. (2007) Strictly proper scoring rules, prediction, and estimation. *Journal of the American Statistical Association*, 102, 359–378.
 - Gneiting, T., Raftery, A.E., Westveld, A.H. and Goldman, T. (2005) Calibrated probabilistic forecasting using ensemble model output statistics and minimum CRPS estimation. *Monthly Weather Review*, 133, 1098–1118.
+- Göber, M., Zsótér, E. and Richardson, D.S. (2008) Could a perfect model ever satisfy a naïve forecaster? On grid box mean versus point verification. *Meteorological Applications*, 15, 359–365.
+- Hansen, J.W. (2002) Realizing the potential benefits of climate prediction to agriculture: issues, approaches, challenges. *Agricultural Systems*, 74, 309–330.
+- Hansen, J.W., Mason, S.J., Sun, L. and Tall, A. (2011) Review of seasonal climate forecasting for agriculture in sub-Saharan Africa. *Experimental Agriculture*, 47, 205–240.
+- Haupt, S.E., Chapman, W., Adams, S.V. et al. (2021) Towards implementing artificial intelligence post-processing in weather and climate: proposed actions from the Oxford 2019 workshop. *Philosophical Transactions of the Royal Society A*, 379, 20200091.
 - Hersbach, H. et al. (2020) The ERA5 global reanalysis. *Quarterly Journal of the Royal Meteorological Society*, 146, 1999–2049.
 - Holm, S. (1979) A simple sequentially rejective multiple test procedure. *Scandinavian Journal of Statistics*, 6, 65–70.
 - India Meteorological Department (2026) *Sub-divisional monthly rainfall from 1901 to 2017.* Open Government Data Platform India, https://data.gov.in (dataset, accessed 4 November 2026).
 - Ke, G. et al. (2017) LightGBM: a highly efficient gradient boosting decision tree. *Advances in Neural Information Processing Systems*, 30.
+- Krishnakumar, K.N., Prasada Rao, G.S.L.H.V. and Gopakumar, C.S. (2009) Rainfall trends in twentieth century over Kerala, India. *Atmospheric Environment*, 43, 1940–1944.
 - Kuleshov, V., Fenner, N. and Ermon, S. (2018) Accurate uncertainties for deep learning using calibrated regression. *Proceedings of the 35th International Conference on Machine Learning*, PMLR 80, 2796–2804.
+- Maini, P. and Basu, S. (2016) Economic impact of the agro meteorological advisory services of Ministry of Earth Sciences – a review. *Mausam*, 67, 297–310.
 - Messner, J.W., Mayr, G.J., Wilks, D.S. and Zeileis, A. (2014) Heteroscedastic extended logistic regression for postprocessing of ensemble guidance. *Monthly Weather Review*, 142, 448–456.
 - Murphy, A.H. (1993) What is a good forecast? An essay on the nature of goodness in weather forecasting. *Weather and Forecasting*, 8, 281–293.
 - Pai, D.S. et al. (2014) Development of a new high spatial resolution (0.25° × 0.25°) long period (1901–2010) daily gridded rainfall data set over India and its comparison with existing data sets over the region. *Mausam*, 65, 1–18.
@@ -561,8 +573,10 @@ The author declares no competing interests.
 - Rasp, S. and Lerch, S. (2018) Neural networks for postprocessing ensemble weather forecasts. *Monthly Weather Review*, 146, 3885–3900.
 - Richardson, D.S. (2000) Skill and relative economic value of the ECMWF ensemble prediction system. *Quarterly Journal of the Royal Meteorological Society*, 126, 649–667.
 - Schulz, B. and Lerch, S. (2022) Machine learning methods for postprocessing ensemble forecasts of wind gusts: a systematic comparison. *Monthly Weather Review*, 150, 235–257.
+- Taillardat, M., Mestre, O., Zamo, M. and Naveau, P. (2016) Calibrated ensemble forecasts using quantile regression forests and ensemble model output statistics. *Monthly Weather Review*, 144, 2375–2393.
 - Vannitsem, S. et al. (2021) Statistical postprocessing for weather forecasts: review, challenges, and avenues in a big data world. *Bulletin of the American Meteorological Society*, 102, E681–E699.
 - Vaswani, A. et al. (2017) Attention is all you need. *Advances in Neural Information Processing Systems*, 30.
+- Vaughan, C. and Dessai, S. (2014) Climate services for society: origins, institutional arrangements, and design elements for an evaluation framework. *WIREs Climate Change*, 5, 587–603.
 - Wilks, D.S. (2019) *Statistical Methods in the Atmospheric Sciences*, 4th edn. Amsterdam: Elsevier.
 - Zippenfenig, P. (2023) Open-Meteo.com Weather API. Zenodo. https://doi.org/10.5281/zenodo.7970649
 
