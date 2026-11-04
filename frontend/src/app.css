@@ -69,8 +69,13 @@ h3 { font-size: 1rem; font-weight: 600; line-height: 1.35; }
 }
 .control:hover { border-color: var(--ink-3); }
 textarea.control { min-height: 90px; resize: vertical; }
-.control-row { display: flex; align-items: center; gap: 8px; }
-.control-row .control { flex: 1; }
+.control-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.control-row .control { flex: 1 1 0; min-width: 0; }
+.control-row select.control { flex: 0 1 auto; min-width: 0; max-width: 60%; }
+.control-row input.control { min-width: 4.5rem; }
+.control-row .btn-icon { flex: none; }
+.control-row .btn-trunc { width: auto; flex: 1 1 0; min-width: 0; }
+.control-row button.control { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ── Messages ─────────────────────────────────────────────────────────── */
 .msg { display: flex; gap: 10px; align-items: flex-start; padding: 11px 14px; border-radius: var(--r-sm); font-size: 0.88rem; background: var(--rain-wash); color: #17487f; }
@@ -121,6 +126,7 @@ textarea.control { min-height: 90px; resize: vertical; }
   padding: 12px clamp(16px, 3vw, 36px); background: rgba(238, 241, 244, 0.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line);
 }
 .topbar .field { flex: 1 1 150px; min-width: 0; max-width: 230px; }
+.topbar .field:has(.btn-trunc), .topbar .field:has(input[type=number]) { flex-basis: 190px; }
 .topbar-slim { display: none; }
 .btn-trunc { width: 100%; justify-content: flex-start; }
 .btn-trunc span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -128,7 +134,7 @@ textarea.control { min-height: 90px; resize: vertical; }
 .rail-lang select { flex: 1; min-width: 0; padding: 6px 8px; border-radius: var(--r-sm); border: 1px solid rgba(255, 255, 255, 0.18); background: #1d2c39; color: #e3e9ee; font-size: 0.86rem; }
 .topbar-end.lang-mobile { display: none; }
 .topbar-end { margin-left: auto; display: flex; align-items: center; gap: 8px; }
-.content { width: 100%; max-width: 1200px; padding: 26px clamp(16px, 3vw, 36px) 64px; display: grid; gap: 28px; align-content: start; }
+.content { width: 100%; max-width: 1200px; margin-inline: auto; padding: 26px clamp(16px, 3vw, 36px) 64px; display: grid; gap: 28px; align-content: start; }
 .pagehead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; }
 .pagehead > div:first-child { display: grid; gap: 6px; }
 .pagehead p { color: var(--ink-2); max-width: 70ch; }
@@ -211,10 +217,11 @@ textarea.control { min-height: 90px; resize: vertical; }
 .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
 
 /* ── Day boards: field work and hazards by day ────────────────────────── */
-.board { width: 100%; min-width: 620px; border-collapse: separate; border-spacing: 3px; font-size: 0.86rem; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-md); padding: 6px; }
+.board { width: 100%; min-width: 620px; table-layout: fixed; border-collapse: separate; border-spacing: 3px; font-size: 0.86rem; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-md); padding: 6px; }
 .board thead th { font-weight: 400; color: var(--ink-3); font-size: 0.78rem; text-align: center; padding: 4px 2px 6px; }
 .board thead th strong { display: block; color: var(--ink); font-size: 0.86rem; font-weight: 600; }
-.board tbody th { text-align: left; font-weight: 500; color: var(--ink-2); padding: 0 10px 0 6px; white-space: nowrap; }
+.board thead th:first-child { width: 8.5rem; }
+.board tbody th { text-align: left; font-weight: 500; color: var(--ink-2); padding: 0 10px 0 6px; overflow-wrap: anywhere; }
 .board td { text-align: center; padding: 9px 4px; border-radius: var(--r-sm); font-weight: 600; }
 .board tr.is-focus th { color: var(--ink); font-weight: 600; }
 .board tr.is-focus th::before { content: ""; display: inline-block; width: 3px; height: 0.9em; margin-right: 7px; vertical-align: -1px; background: var(--rain); border-radius: 2px; }
@@ -309,11 +316,11 @@ textarea.control { min-height: 90px; resize: vertical; }
 .pub-brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 1.05rem; }
 .pub-links { display: flex; align-items: center; gap: 6px; }
 .wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
-.hero { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 48px; align-items: center; padding: 64px 0 56px; }
+.hero { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 48px; align-items: center; padding-block: 64px 56px; }
 .hero h1 { font-size: clamp(2rem, 4.2vw, 3rem); line-height: 1.08; letter-spacing: -0.02em; font-weight: 600; }
 .hero-lede { margin-top: 18px; font-size: 1.08rem; color: var(--ink-2); max-width: 46ch; }
 .hero .btn-row { margin-top: 26px; }
-.hero-live { display: grid; gap: 10px; }
+.hero-live { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }  /* the 6-day strip scrolls inside, the page does not */
 .hero-live .week { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .hero-live .day { grid-template-rows: auto 96px auto 1fr; }
 .hero-live .temps .hi { font-size: 1.35rem; }
@@ -341,8 +348,11 @@ textarea.control { min-height: 90px; resize: vertical; }
 .input-wrap .btn-icon { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); border: 0; background: none; }
 
 /* ── Responsive ───────────────────────────────────────────────────────── */
+@media (max-width: 600px) {
+  .pub-links .btn-quiet { display: none; }  /* the hero has its own 'See how accurate it is' button */
+}
 @media (max-width: 960px) {
-  .hero, .split { grid-template-columns: 1fr; gap: 32px; }
+  .hero, .split { grid-template-columns: minmax(0, 1fr); gap: 32px; }  /* 1fr would grow to the 6-day strip's width */
   .steps { grid-template-columns: 1fr; gap: 20px; }
   .auth { grid-template-columns: 1fr; }
   .auth-side { display: none; }

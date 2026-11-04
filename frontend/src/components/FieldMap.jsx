@@ -71,8 +71,8 @@ export default function FieldMap({ field, setField, onClose }) {
       <div className="map" style={{ height: 360, margin: 16 }}>
         <MapContainer key={home ? "home" : "district"} center={center} zoom={pin || pts.length ? 17 : home ? 14 : 11} style={{ height: "100%", width: "100%" }}>
           {sat
-            ? <TileLayer attribution="Imagery &copy; Esri, Maxar, Earthstar Geographics" url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" maxZoom={19} />
-            : <TileLayer attribution="&copy; OpenStreetMap contributors" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />}
+            ? <TileLayer attribution="Imagery &copy; Esri, Maxar, Earthstar Geographics" url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" maxNativeZoom={18} maxZoom={20} />
+            : <TileLayer attribution="&copy; OpenStreetMap contributors" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" maxNativeZoom={19} maxZoom={20} />}
           <Clicks onClick={tap} />
           {pts.length >= 3 && <Polygon positions={pts} pathOptions={{ color: "#f5c542", weight: 3, fillOpacity: 0.2 }} />}
           {pts.length > 0 && pts.length < 3 && <Polyline positions={pts} pathOptions={{ color: "#f5c542", weight: 3 }} />}

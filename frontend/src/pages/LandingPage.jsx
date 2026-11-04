@@ -91,10 +91,10 @@ export default function LandingPage({ onGetStarted, onOpen }) {
           <div className="panel">
             <div className="panel-body">
               {skill ? (
-                <table className="table">
+                <div className="scroll-x"><table className="table">
                   <thead><tr><th>Variable</th><th className="r">Corrected forecast</th><th className="r">Uncorrected models</th></tr></thead>
                   <tbody>{skill.rows.map(({ v, s, raw }) => <tr key={v}><td>{VAR[v]}</td><td className="r"><strong>{pctTxt(s)}</strong></td><td className="r">{pctTxt(raw)}</td></tr>)}</tbody>
-                </table>
+                </table></div>
               ) : <p className="muted">Results appear here once the evaluation has finished running.</p>}
               {skill && <p className="muted" style={{ marginTop: 10 }}>{skill.data.rows.toLocaleString()} forecasts, {skill.data.locations} locations, {skill.data.start} to {skill.data.end}.</p>}
             </div>
