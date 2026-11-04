@@ -19,16 +19,16 @@
 
 \begin{frontmatter}
 
-\title{Calibrated point-scale weather forecasts and verified field-work decisions for smallholder farmers in Kerala, India: statistical post-processing matches deep learning and improves on the official district forecast}
+\title{Calibrated weather forecasts and verified field-work decisions for smallholder rice farmers in Kerala, India}
 
 \author[inst1]{Jishnu M\corref{cor1}}
 \ead{jishnum2017123@gmail.com}
 \cortext[cor1]{Corresponding author.}
-%% If your guide is a co-author, add a line here: \author[inst1]{<Guide name>}
-\address[inst1]{[Department, Institution, City, India]}
+%% Co-author of the conference version (ICITIIT 2026); add her if she agrees: \author[inst1]{Shanmuga Priya S}
+\address[inst1]{Amrita School of Computing, Amrita Vishwa Vidyapeetham, Coimbatore, India}
 
 \begin{abstract}
-Smallholder paddy farmers in Palakkad district, Kerala, decide daily whether to spray, top-dress fertiliser or sun-dry their harvest, guided by a deterministic district forecast issued twice a week. We post-processed day-1 to day-6 forecasts from GFS, ECMWF IFS and ICON for 14 locations over 968 days (March 2024 to October 2026) and compared climatology, the raw ensemble, MOS, EMOS, LightGBM, a quantile neural network and a Transformer at three IMD synoptic stations, with blocked cross-validation and a clean 2026 hold-out. EMOS matched or beat every machine-learning method and was significantly better than both neural models for minimum temperature (Holm-adjusted $p \leq 0.003$). Learning rain from gauge-based IMD gridded data instead of ERA5 lowered rain CRPS by 0.12--0.23~mm ($p \leq 0.002$), and a station calibration map cut maximum-temperature CRPS by 21\%, raising 80\% interval coverage from 0.51 to 0.76. On 1,652--1,701 matched days, the served forecast had lower errors than the official IMD district forecast for maximum temperature (1.40 vs 2.40\,\degC), minimum temperature (0.80 vs 1.78\,\degC) and rain (6.39 vs 7.40~mm; significant for rain, Holm $p = 0.003$). Its go/wait calls for field work, verified exactly as served, were right on 91--95\% of ``go'' days, with relative economic value 0.27--0.57. A model trained once kept its skill through 2026, whereas refitting on a timetable degraded maximum temperature. Heat-day probabilities were reliable, although not yet more skilful than station climatology at two stations. The method needs only free data and modest computing, so other districts can repeat it.
+Smallholder paddy farmers in Palakkad district, Kerala, decide daily whether to spray, top-dress fertiliser or sun-dry their harvest, guided by a deterministic district forecast issued twice a week. We post-processed day-1 to day-6 forecasts from GFS, ECMWF IFS and ICON for 14 locations over 968 days (March 2024 to October 2026) and compared climatology, the raw ensemble, MOS, EMOS, LightGBM, a quantile neural network and a Transformer at three IMD synoptic stations, with blocked cross-validation and a clean 2026 hold-out. EMOS matched or beat every machine-learning method and was significantly better than both neural models for minimum temperature (Holm-adjusted $p \leq 0.003$). Learning rain from gauge-based IMD gridded data instead of ERA5 lowered rain CRPS by 0.12--0.23~mm ($p \leq 0.002$), and a station calibration map cut maximum-temperature CRPS by 21\%, raising 80\% interval coverage from 0.51 to 0.76. On 1,652--1,701 matched forecasts, the served forecast had lower errors than the official IMD district forecast for maximum temperature (1.40 vs 2.40\,\degC), minimum temperature (0.80 vs 1.78\,\degC) and rain (6.39 vs 7.40~mm; significant for rain, Holm $p = 0.003$). Its go/wait calls for field work, verified exactly as served, were right on 91--95\% of ``go'' days, with relative economic value 0.27--0.57. A model trained once kept its skill through 2026, whereas refitting on a timetable degraded maximum temperature. Heat-day probabilities were reliable, although not yet more skilful than station climatology at two stations. The method needs only free data and modest computing, so other districts can repeat it.
 \end{abstract}
 
 \begin{keyword}
@@ -49,7 +49,7 @@ Five lessons stand out for advisory services:
 \begin{enumerate}
 \item Choose the training truth carefully. Learning rain from gauge-based IMD gridded data improved forecasts more than any choice of model, and deep learning gave no gain over the simple method with less than three years of data.
 \item Check forecasts at the point scale. Before calibration to the stations, the forecast's ``likely range'' for the daytime high held only half the time; after it, about three times in four. A range that is too narrow misleads farmers about how certain the forecast is.
-\item Publish the decisions' track record, not only forecast skill. A statement such as ``when we said spray, it stayed dry nine times in ten'' is something a farmer can judge, and it can be checked.
+\item Publish the decisions' track record, not only forecast skill. A statement such as ``when we said spray, rain stayed below 5~mm nine times in ten'' is something a farmer can judge, and it can be checked.
 \item Do not retrain on a timetable by default. A model trained once kept its skill through the following year, while refitting it every week, month or quarter made the daytime-high forecast worse. Replace the model only when a new one verifies at least as well on archived forecasts.
 \item Be open about skill. Where the chance of a 35\,\degC{} day is no better than the usual weather for the date, as at two of the three stations here, the service says so and labels it as a rough guide.
 \end{enumerate}
@@ -62,18 +62,21 @@ Weather-based agro-advisories reach Indian farmers mainly as text bulletins. In 
 
 Statistical post-processing of numerical weather prediction (NWP) output is the standard way to turn raw model forecasts into calibrated, local probabilistic forecasts \citep{vannitsem2021}. The established references are distributional regressions: non-homogeneous Gaussian regression, or ensemble model output statistics (EMOS), for temperature \citep{gneiting2005}, and censored or heteroscedastic logistic regression for precipitation \citep{messner2014}. Machine-learning methods, from quantile regression forests \citep{taillardat2016} to neural networks \citep{rasp2018,schulz2022}, can outperform them when large training sets are available, and putting such methods into operation is an active field \citep{haupt2021}. That evidence comes mostly from Europe and North America, from long reforecast archives, and from verification against dense station networks or reanalyses. In India, multi-model ensemble techniques have improved medium-range rainfall forecasts \citep{durai2014}, and reviews of the agrometeorological advisory services report economic benefits for the farmers who use them \citep{maini2016}. The value of forecast information to farmers depends on how well it matches their decisions and how it reaches them \citep{hansen2002,hansen2011}, and such services need evaluation of their own \citep{vaughan2014}.
 
-By the point scale we mean the scale of a single field or rain gauge. Global models and gridded datasets describe averages over boxes of about 10--30~km (0.25$^\circ$ for ECMWF IFS, GFS and the IMD rain grid), but a crop experiences the rain and temperature at one place, where a passing shower may bring 40~mm or nothing at all. Producing forecasts for points from gridded model output is the original purpose of model output statistics \citep{glahn1972}: a statistical model learns, from past forecast--observation pairs, how the grid values relate to what is measured at a station, including how much more variable the point is than the box. Verified against points, even a perfect forecast of the grid-box average would score poorly \citep{gober2008}. The point forecast does not claim to know the weather in a field exactly; its probabilities express the small-scale uncertainty that remains. Verifying at weather stations, rather than against a gridded analysis, therefore tests the forecast at the scale at which farm decisions are made.
+By the point scale we mean the scale of a single field or rain gauge. Global models and gridded datasets describe averages over boxes of about 10--30~km (0.25$^\circ$ for ECMWF IFS, GFS and the IMD rain grid), but a crop experiences the rain and temperature at one place, where a passing shower may bring 40~mm or nothing at all. Producing station forecasts from gridded model output was the original purpose of model output statistics \citep{glahn1972}: a statistical model learns, from past forecast--observation pairs, how the grid values relate to what is measured at a station, including how much more variable the point is than the box. Verified against points, even a perfect forecast of the grid-box average would score poorly \citep{gober2008}. The point forecast does not claim to know the weather in a field exactly; its probabilities express the small-scale uncertainty that remains. Verifying at weather stations, rather than against a gridded analysis, therefore tests the forecast at the scale at which farm decisions are made.
 
 Three practical questions remain open for a tropical smallholder district. With only a few years of archived operational forecasts, do machine-learning post-processors beat the statistical references? What should they be trained and verified on, when reanalysis rainfall is a poor proxy for gauge rainfall and only a handful of stations exist? And does a calibrated probabilistic forecast improve on the official forecast farmers actually receive, in skill and in decisions?
 
 We address these questions for Palakkad district (Kerala, India), a paddy-growing district in the Palakkad Gap of the Western Ghats. Our contributions are:
-(i) a verified comparison of seven methods at three IMD synoptic stations, with blocked cross-validation, a chronological hold-out, Diebold--Mariano tests and Holm correction;
-(ii) evidence on the rain training target (ERA5 versus gauge-based IMD gridded rain) and on the 08:30--08:30 IST rain day;
-(iii) a point-scale recalibration evaluated leave-one-station-out and adopted only where it verifies better;
-(iv) a comparison with the official IMD district forecast as printed in 211 KAU bulletins;
-(v) a cost--loss analysis for three named farm operations;
-(vi) verification of the field-work decisions themselves, exactly as an application shows them to farmers; and
-(vii) a test of how often the served model should be refitted.
+\begin{itemize}
+\item[(i)] a verified comparison of seven methods at three IMD synoptic stations, with blocked cross-validation, a chronological hold-out, Diebold--Mariano tests and Holm correction;
+\item[(ii)] evidence on the rain training target (ERA5 versus gauge-based IMD gridded rain) and on the 08:30--08:30 IST rain day;
+\item[(iii)] a calibration to the stations, tested by leaving one station out at a time and adopted only where it verifies better;
+\item[(iv)] a comparison with the official IMD district forecast as printed in 350 KAU bulletins;
+\item[(v)] a cost--loss analysis for three named farm operations;
+\item[(vi)] verification of the field-work decisions themselves, exactly as an application shows them to farmers; and
+\item[(vii)] a test of how often the served model should be refitted.
+\end{itemize}
+This article extends the data-to-decision framework for machine-learning bias correction and probabilistic forecasting of \citet{jishnu2026} and evaluates it in depth: against IMD station observations, against the official district forecast, and through the decisions it serves.
 All hazard probabilities are read from a single predictive distribution per variable, so the numbers shown to farmers cannot contradict each other or the forecast amounts.
 
 \section{Study area and data}
@@ -97,13 +100,13 @@ Day-1 to day-6 hourly 2~m temperature and precipitation forecasts from NCEP GFS,
 
 The truth is the FM-12 SYNOP reports of IMD stations 43335 (Palakkad), 43357 (Thrissur) and 43321 (Coimbatore). They come from the NOAA Integrated Surface Database up to 24 August 2025 and from raw SYNOP in the Ogimet GTS archive afterwards; on overlapping days the two decodings agree on 99--100\% of values. Tmax is taken from the 12~UTC (17:30 IST) report and Tmin from the 03~UTC report. Rain is the 24~h total to 08:30 IST, assigned to the previous day as IMD does, and a report without a precipitation group counts as 0~mm. IMD 0.25$^\circ$ gauge-based gridded daily rainfall \citep{pai2014} is available to 30 December 2025 (56,280 pairs). ERA5 \citep{hersbach2020} supplies a 1991--2020 daily climatology and a second, gridded temperature truth. At the three stations ERA5 daily rain correlates poorly with gauge rain ($r = 0.41$), while ERA5 temperature correlates well ($r = 0.88$ for Tmax) but is biased (Tmax $-0.87$\,\degC, Tmin $+0.49$\,\degC).
 
-A climatology for each station is built from all NOAA ISD reports before 2024, taking every value within $\pm$15 days of the calendar date. Near-complete years are 2016--2023 at Palakkad, 2019--2022 at Thrissur, and 2006--2023 (rain) or 2013--2023 (temperature) at Coimbatore. This ``usual weather for the date'' at a point is a harder baseline than the ERA5 climatology. The official IMD medium-range district forecast was parsed from 211 KAU agromet advisory bulletins for Palakkad and Thrissur (September 2024 to October 2026) and matched to our forecasts by location, valid date and lead. Every parsed value keeps the address of its source bulletin, and in a random sample of five bulletins covering both bulletin layouts all 75 values matched the PDFs.
+A climatology for each station is built from all NOAA ISD reports before 2024, taking every value within $\pm$15 days of the calendar date. Near-complete years are 2016--2023 at Palakkad, 2019--2022 at Thrissur, and 2006--2023 (rain) or 2013--2023 (temperature) at Coimbatore. This ``usual weather for the date'' at a point is a harder baseline than the ERA5 climatology. The official IMD medium-range district forecast was parsed from 350 KAU agromet advisory bulletins (208 for Palakkad and 142 for Thrissur, issued on 211 dates from August 2024 to October 2026) and matched to our forecasts by location, valid date and lead. Every parsed value keeps the address of its source bulletin, and in a random sample of five bulletins covering both bulletin layouts all 75 values matched the PDFs.
 
 \section{Methods}
 
 \subsection{Post-processing methods}
 
-Every method maps the three model forecasts, their mean and spread, the lead, the season (sine and cosine of the day of year), location and elevation, and the ERA5 climatological mean to 19 predictive quantiles (0.05--0.95) for Tmax, Tmin and rain. The reference methods are climatology (ERA5 1991--2020 daily quantiles) and the raw ensemble (empirical quantiles of the three model values). The trained methods are:
+Each trained method predicts 19 quantiles (0.05--0.95) of Tmax, Tmin and rain from the three model forecasts and the ERA5 climatological mean for the date. MOS and EMOS are fitted separately for each lead; the machine-learning methods also use the lead, the season (sine and cosine of the day of year), location and elevation. The reference methods are climatology (ERA5 1991--2020 daily quantiles) and the raw ensemble (empirical quantiles of the three model values). The trained methods are:
 \begin{itemize}
 \item linear MOS: ordinary least squares per lead, with empirical residual quantiles;
 \item EMOS: for temperature, a Gaussian whose mean is linear in the three forecasts and climatology and whose variance is linear in the ensemble variance, fitted by minimum continuous ranked probability score (CRPS) per lead \citep{gneiting2005}; for rain, a logistic distribution on $\sqrt{\text{rain}}$, left-censored at 0~mm, with log-scale linear in the ensemble spread, fitted by maximum likelihood \citep{messner2014};
@@ -111,7 +114,7 @@ Every method maps the three model forecasts, their mean and spread, the lead, th
 \item a quantile regression neural network (QRNN) with a non-crossing cumulative softplus output; and
 \item a model-token Transformer encoder \citep{vaswani2017} over the three forecasts.
 \end{itemize}
-Both neural models are trained with the pinball loss; their settings were fixed in advance rather than tuned. Appendix~\ref{app:settings} lists the settings of all three machine-learning models. Temperature models learn ERA5; rain models learn IMD gridded rain on the 08:30--08:30 IST window (Section~\ref{sec:truth}).
+Both neural models are trained with the pinball loss; their settings were fixed in advance rather than tuned. \ref{app:settings} lists the settings of all three machine-learning models. Temperature models learn ERA5; rain models learn IMD gridded rain on the 08:30--08:30 IST window (Section~\ref{sec:truth}).
 
 \subsection{Validation design}
 
@@ -121,9 +124,9 @@ All verification is out of sample, at the stations. We use the CRPS computed fro
 
 \subsection{The served forecast}
 
-The forecast served to users is EMOS for all three variables. It is as good as or better than every alternative at the stations and in the 2026 hold-out (Section~\ref{sec:methods}). Being analytic, it gives exact probabilities at any threshold, whereas quantile-only models resolve nothing below 2.5\% or above 97.5\%. It is also cheap enough to refit for every subset of the three NWP models. For each variable we fit EMOS on all three models and on each two-model and one-model subset; at serving time the full model is used when all three forecasts are present, otherwise the best available subset, so a missing upstream model lowers confidence rather than removing the forecast. All hazard probabilities (rain of at least 35.5~mm and 64.5~mm, dry day below 1~mm, Tmax of at least 35\,\degC{} and 36\,\degC) and the expected rain are read from the same distribution. They are therefore necessarily consistent: $P(R \geq 64.5) \leq P(R \geq 35.5) \leq 1 - P(\text{dry})$, and they agree with the quantiles. An earlier configuration with separate direct-hazard models produced contradictions, for example $P(R \geq 64.5)$ exceeding $P(R \geq 35.5)$ when all three models forecast 200~mm.
+The forecast served to users is EMOS for all three variables. At the stations it was never significantly worse than any alternative, in cross-validation or in the 2026 hold-out (Section~\ref{sec:methods}). Being analytic, it gives exact probabilities at any threshold, whereas quantile-only models resolve nothing below 2.5\% or above 97.5\%. It is also cheap enough to refit for every subset of the three NWP models. For each variable we fit EMOS on all three models and on each two-model and one-model subset; at serving time the full model is used when all three forecasts are present, otherwise the best available subset, so a missing upstream model lowers confidence rather than removing the forecast. All hazard probabilities (rain of at least 35.5~mm and 64.5~mm, dry day below 1~mm, Tmax of at least 35\,\degC{} and 36\,\degC) and the expected rain are read from the same distribution. They are therefore necessarily consistent: $P(R \geq 64.5) \leq P(R \geq 35.5) \leq 1 - P(\text{dry})$, and they agree with the quantiles. An earlier configuration with separate direct-hazard models produced contradictions, for example $P(R \geq 64.5)$ exceeding $P(R \geq 35.5)$ when all three models forecast 200~mm.
 
-\subsection{Point-scale calibration}
+\subsection{Calibration to the stations}
 
 Gridded truths and NWP output represent area averages, while a farmer's field is a point. We recalibrate the predictive CDF $F$ with a monotone map $g$, so that the calibrated CDF is $G(y) = g(F(y))$ \citep{kuleshov2018}. Here $g$ is the empirical CDF of out-of-sample probability integral transform (PIT) values at the stations, fitted separately for January--May, June--September and October--December. For rain, a dry observation's PIT is drawn uniformly on $[0, F(0)]$. Quantiles follow as $F^{-1}(g^{-1}(\tau))$ and hazard probabilities as $1 - g(F(t))$, so monotonicity and consistency are preserved. The map is evaluated leave-one-station-out (fitted on two stations, applied to the third, mimicking use at the 11 block locations without a station) and in the hold-out (fitted on pre-2026 PITs, applied to 2026). A variable is calibrated in the served forecast only if the leave-one-station-out CRPS improves significantly (Diebold--Mariano $p < 0.05$).
 
@@ -160,7 +163,7 @@ Table~\ref{tab:methods} gives out-of-sample CRPS at the three stations. For temp
 \begin{table}[t]
 \centering
 \small
-\caption{Station verification, blocked cross-validation. Temperature: 2024-03-01 to 2026-10-28 (957 and 949 station days for Tmax and Tmin). Rain: the gauges' 08:30--08:30~IST window, IMD-trained models, out of fold, 2024-03-01 to 2025-12-30 (654 station days); the climatology row for rain is the ERA5 1991--2020 distribution of daily totals. CRPS from 19 quantiles; ``cover.'' is the coverage of the 5--95\% interval (nominal 0.90).}
+\caption{Station verification, blocked cross-validation. Temperature: 2024-03-01 to 2026-10-28 (957 and 949 days for Tmax and Tmin). Rain: the gauges' 08:30--08:30~IST window, IMD-trained models, out of fold, 2024-03-01 to 2025-12-30 (654 days); the climatology row for rain is the ERA5 1991--2020 distribution of daily totals. CRPS from 19 quantiles; ``cover.'' is the coverage of the 5--95\% interval (nominal 0.90).}
 \label{tab:methods}
 \begin{tabular}{lcccccc}
 \toprule
@@ -188,9 +191,9 @@ Transformer & 1.226 & 0.59 & 0.653 & 0.72 & 4.114 & 0.93 \\
 \subsection{What rain to learn from}
 \label{sec:truth}
 
-At the stations, models trained on IMD gauge-gridded rain beat the same models trained on ERA5 for all five trained methods. The CRPS difference is $-0.12$ to $-0.23$~mm per day: EMOS $-0.204$, QRNN $-0.231$ and Transformer $-0.229$ (all $p < 0.001$), and MOS $-0.120$ ($p = 0.002$). Using the 08:30--08:30 IST window for the model rain instead of the calendar day reduced CRPS by a further 0.03--0.06~mm, which was not significant ($p = 0.08$--0.12). It is kept because it matches the observation window by construction.
+At the stations, models trained on IMD gauge-gridded rain beat the same models trained on ERA5 for all five trained methods. The CRPS difference is $-0.12$ to $-0.23$~mm per day: EMOS $-0.204$, QRNN $-0.231$, Transformer $-0.229$ and LightGBM $-0.173$ (all $p < 0.001$), and MOS $-0.120$ ($p = 0.002$). Using the 08:30--08:30 IST window for the model rain instead of the calendar day reduced CRPS by a further 0.03--0.06~mm, which was not significant ($p = 0.08$--0.12). It is kept because it matches the observation window by construction.
 
-\subsection{The served forecast and point-scale calibration}
+\subsection{The served forecast and its calibration to the stations}
 \label{sec:served}
 
 Table~\ref{tab:served} summarises the served forecast against the station climatology. Without calibration, Tmax CRPS (1.150\,\degC) is worse than the station climatology (0.978\,\degC; CRPSS $-0.18$): the forecast is too cold (bias $-1.03$\,\degC) and far too sharp, its 80\% interval covering 0.51 of cases. The leave-one-station-out PIT map removes the bias ($+0.12$\,\degC), raises the coverage to 0.76, and lowers the CRPS by 0.249\,\degC{} (95\% CI $-0.321$ to $-0.173$; $p = 1 \times 10^{-9}$) to 0.903\,\degC{} (CRPSS $+0.077$). The 2026 hold-out confirms this (CRPS 1.132 to 0.854\,\degC, CRPSS $+0.096$, coverage 0.76). For Tmin, calibration improves the CRPS from 0.595 to 0.556\,\degC{} ($p = 0.0003$; CRPSS $+0.177$), and in the hold-out from 0.627 to 0.542\,\degC{} (CRPSS $+0.214$; coverage 0.82).
@@ -230,16 +233,16 @@ Rain (mm) & 2026, served & 3.452 & 3.726 & $+0.074$ & 4.42 & $-2.58$ & 0.89 \\
 \label{fig:reliability}
 \end{figure}
 
-On the 264 station days with at least 64.5~mm of rain (mean 85.1~mm), the served median averaged 25.8~mm and its 90th percentile 66.1~mm. The probability of at least 35.5~mm averaged 0.33 and was at least 0.3 on 42\% of those days; the probability of at least 64.5~mm averaged 0.17. Amounts on extreme days are still underestimated, as expected for a statistical method trained mostly on ordinary days, but the probabilities give usable warning. In a stress test with all three models forecasting 200~mm, EMOS on the square-root scale extrapolated beyond the training range (median 275~mm).
+On the 44 station days with at least 64.5~mm of rain (264 forecasts over the six leads; mean 85.1~mm), the served median averaged 25.8~mm and its 90th percentile 66.1~mm. The probability of at least 35.5~mm averaged 0.33 and was at least 0.3 on 42\% of those forecasts; the probability of at least 64.5~mm averaged 0.17. Amounts on extreme days are still underestimated, as expected for a statistical method trained mostly on ordinary days, but the probabilities give usable warning. In a stress test with all three models forecasting 200~mm, EMOS on the square-root scale extrapolated beyond the training range (median 275~mm).
 
 \subsection{Against the official IMD district forecast}
 
-On identical cases (Table~\ref{tab:official}, Fig.~\ref{fig:official}), the served median has a lower MAE than the official forecast for all three variables: Tmax 1.40 vs 2.40\,\degC{} (Holm $p = 0.41$), Tmin 0.80 vs 1.78\,\degC{} (Holm $p = 0.056$) and rain 6.39 vs 7.40~mm (Holm $p = 0.003$); against IMD gridded rain, 5.67 vs 6.98~mm (Holm $p = 0.031$). The temperature differences are large but not significant after correction, because daily errors are strongly autocorrelated and the effective number of independent days is small. For rain events against the station, with the pre-set threshold of 0.5, the served forecast matches the official forecast's Peirce skill for days with at least 2.5~mm (0.48 vs 0.45) with far fewer false alarms (FAR 0.24 vs 0.42). The official forecast detected 5\% of days with at least 35.5~mm and the served forecast 21\% (Peirce 0.05 vs 0.20). Of the 45 days with at least 64.5~mm, the official forecast detected none and the served forecast 13\%, with a false-alarm ratio of 0.14.
+On identical cases (Table~\ref{tab:official}, Fig.~\ref{fig:official}), the served median has a lower MAE than the official forecast for all three variables: Tmax 1.40 vs 2.40\,\degC{} (Holm $p = 0.41$), Tmin 0.80 vs 1.78\,\degC{} (Holm $p = 0.056$) and rain 6.39 vs 7.40~mm (Holm $p = 0.003$); against IMD gridded rain, 5.67 vs 6.98~mm (Holm $p = 0.031$). The temperature differences are large but not significant after correction, because daily errors are strongly autocorrelated and the effective number of independent days is small. For rain events against the station, with the pre-set threshold of 0.5, the served forecast matches the official forecast's Peirce skill for days with at least 2.5~mm (0.48 vs 0.45) with far fewer false alarms (FAR 0.24 vs 0.42). The official forecast detected 5\% of the 121 forecasts for days with at least 35.5~mm (90 station days) and the served forecast 21\% (Peirce 0.05 vs 0.20). Of the 45 forecasts for the 31 station days with at least 64.5~mm, the official forecast detected none and the served forecast 13\%, with a false-alarm ratio of 0.14.
 
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{Official IMD district forecast (211 KAU bulletins) vs the served forecast's median and the raw three-model mean, on identical cases at the Palakkad and Thrissur stations, September 2024 to October 2026.}
+\caption{Official IMD district forecast (350 KAU bulletins) vs the served forecast's median and the raw three-model mean, on identical cases at the Palakkad and Thrissur stations, September 2024 to October 2026.}
 \label{tab:official}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccccc}
@@ -328,13 +331,13 @@ Tmin & Static (fitted once) & 1 & 0.629 & -- & -- \\
 
 \section{Discussion}
 
-\subsection{Why statistics beat deep learning here}
+\subsection{Why a simple method was enough}
 
 With 968 days of archived operational forecasts, effectively a few independent rain cells, and only three models as predictors, the training sets are small by the standards of the neural post-processing literature. EMOS has few parameters per lead and the right structure (a linear mean, spread-dependent variance and censoring at zero for rain), so it generalises better than flexible models. The gains of neural post-processing have typically been shown with long training records and many predictors \citep{rasp2018,schulz2022}, which this setting lacks. For agro-advisory services, an interpretable, cheap statistical method should therefore be the default, with machine learning adopted only where it verifies better on independent truth.
 
 \subsection{Truth matters more than method}
 
-The largest single improvement came from training on gauge-based gridded rain rather than ERA5 (Section~\ref{sec:truth}), a gain larger than the difference between any two trained methods. For temperature, calibration to the station scale changed the sign of the Tmax skill relative to the station climatology, which verification against a gridded truth or the ERA5 climatology would have hidden. A forecast that is too sharp misleads a farmer about how certain the ``likely range'' is, so verification at points and against a station climatology should precede any farm-facing deployment. The calibration is not universal, however: the station map helps temperature substantially but degrades rain, which is already reliable. The adoption rule in Section~3.4 prevents such a step from being applied by default.
+The method ranking itself depends on the truth. Against ERA5, the reanalysis the temperature models learn from, QRNN had the lowest cross-validated CRPS for Tmax (0.711 vs 0.723\,\degC{} for EMOS) and for Tmin (0.418 vs 0.446\,\degC; Diebold--Mariano $p < 0.001$). At the stations the order reversed: EMOS matched QRNN for Tmax and was significantly better for Tmin (Section~\ref{sec:methods}). Fitting the gridded truth more closely did not make the forecast better where the farm is. The largest single improvement came from training on gauge-based gridded rain rather than ERA5 (Section~\ref{sec:truth}), a gain larger than the difference between any two trained methods. For temperature, calibration to the station scale changed the sign of the Tmax skill relative to the station climatology, which verification against a gridded truth or the ERA5 climatology would have hidden. A forecast that is too sharp misleads a farmer about how certain the ``likely range'' is, so verification at points and against a station climatology should precede any farm-facing deployment. The calibration is not universal, however: the station map helps temperature substantially but degrades rain, which is already reliable. The adoption rule in Section~3.4 prevents such a step from being applied by default.
 
 \subsection{Heat days: where the forecast can improve next}
 
@@ -342,7 +345,7 @@ Heat-day probabilities are reliable and discriminate well (AUC 0.96), but at Pal
 
 \subsection{Verify the decision, not only the forecast}
 
-The decisions shown to farmers are often built from verified probabilities with thresholds that are never verified themselves. Here the decision rule, its cost/loss ratios, the two-day joining and the wind and humidity overrides are fixed in code, and the same code path was scored at the stations (Table~\ref{tab:decisions}). This gives a farmer-facing statement that is true by construction of the evaluation: when the service said spray, it stayed dry nine times in ten. We suggest that agro-advisory services publish such decision track records alongside forecast skill.
+The decisions shown to farmers are often built from verified probabilities with thresholds that are never verified themselves. Here the decision rule, its cost/loss ratios, the two-day joining and the wind and humidity overrides are fixed in code, and the same code path was scored at the stations (Table~\ref{tab:decisions}). This gives a farmer-facing statement that is true by construction of the evaluation: when the service said spray, rain stayed below 5~mm nine times in ten. We suggest that agro-advisory services publish such decision track records alongside forecast skill.
 
 \subsection{Retrain only when it verifies better}
 
@@ -355,12 +358,14 @@ The record is 2.7 years long, with two and a half south-west and two north-east 
 \section{Conclusions}
 
 For a smallholder district in Kerala with three free model forecasts and 2.7 years of data, the study shows that:
-(1) a simple distributional regression (EMOS) is enough: it matched or beat LightGBM, a quantile neural network and a Transformer at the IMD stations, with far fewer parameters;
-(2) the training truth matters more than the method: learning rain from gauge-based gridded data and calibrating temperature to the point scale gave the largest gains, and checking each variable kept calibration away from rain, where it did not help;
-(3) one calibrated distribution per variable gives consistent probabilities, survives a missing model and had lower errors than the official IMD district forecast, including heavy-rain days the official forecast missed;
-(4) a cost--loss simulation showed higher value for spraying, drying and top-dressing;
-(5) the go/wait calls the application shows were right on 91--95\% of ``go'' days, with relative economic value of 0.27--0.57; and
-(6) a model trained once kept its skill for a year, so a refit should replace it only when it verifies better.
+\begin{enumerate}
+\item a simple distributional regression (EMOS) is enough: it matched or beat LightGBM, a quantile neural network and a Transformer at the IMD stations, with far fewer parameters;
+\item the training truth matters more than the method: learning rain from gauge-based gridded data and calibrating temperature to the stations gave the largest gains, and checking each variable kept calibration away from rain, where it did not help;
+\item one calibrated distribution per variable gives consistent probabilities, survives a missing model and had lower errors than the official IMD district forecast, including heavy-rain days the official forecast missed;
+\item a cost--loss simulation showed higher value for spraying, drying and top-dressing;
+\item the go/wait calls the application shows were right on 91--95\% of ``go'' days, with relative economic value of 0.27--0.57; and
+\item a model trained once kept its skill for a year, so a refit should replace it only when it verifies better.
+\end{enumerate}
 The next steps are a longer record, more gauges and a field study with farmers. Sharper heat-day probabilities and better amounts on extreme-rain days are the clearest targets for improvement.
 
 \section*{Acknowledgements}
@@ -386,7 +391,7 @@ The author declares no competing interests.
 \section{Settings of the machine-learning models}
 \label{app:settings}
 
-LightGBM settings were chosen among six candidates by training on January to September 2025 and validating on October to December 2025. The neural settings were fixed in advance and not tuned, and each network was trained once with a single random seed (Table~\ref{tab:settings}).
+LightGBM settings were chosen among six candidates by training on January to September 2025 and validating on October to December 2025; because 2025 also lies inside the cross-validation, the LightGBM scores in Table~\ref{tab:methods} are slightly optimistic. The neural settings were fixed in advance and not tuned, and each network was trained once with a single random seed (Table~\ref{tab:settings}).
 
 \begin{table}[h]
 \centering

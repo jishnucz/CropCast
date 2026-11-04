@@ -123,7 +123,7 @@ def official_comparison(df, q, ours):
     m = df.reset_index().merge(b[KEY + VARS].rename(columns={v: f"imd_fc_{v}" for v in VARS}), on=KEY)
     out = {"note": "IMD medium-range district forecast as printed in KAU agromet advisory bulletins (English, Palakkad and "
                    "Thrissur). Matched to our out-of-fold forecast for the same location, valid date and lead day.",
-           "bulletins": int(b.issued.nunique()), "matched_rows": int(len(m)),
+           "bulletins": int(b.issued.nunique()), "matched_rows": int(len(m)),  # "bulletins" counts issue dates (211); there are 350 bulletins
            "period": [str(m.date.min().date()), str(m.date.max().date())] if len(m) else None, "truth": {}}
     if m.empty:
         return out

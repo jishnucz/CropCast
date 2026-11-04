@@ -15,6 +15,10 @@ from .config import FIGURES, MODELS_DIR, RESULTS, STATIONS
 
 C = {"ours": "#1f6f8b", "raw": "#c08a1e", "imd": "#b8461b", "clim": "#8a8f96", "alt": "#6f9a5a"}
 VNAME = {"tmax": "Tmax (°C)", "tmin": "Tmin (°C)", "precip": "Rain (mm)"}
+MNAME = {"climatology": "ERA5 climatology", "raw_ens": "Raw ensemble", "mos": "MOS", "emos": "EMOS", "lgbm": "LightGBM",
+         "qrnn": "QRNN", "transformer": "Transformer"}
+OPNAME = {"spraying": "Spraying", "sun_drying": "Sun-drying", "drying": "Sun-drying", "fertiliser_topdress": "Top-dressing",
+          "topdress": "Top-dressing"}
 
 
 def _save(fig, name):
@@ -32,7 +36,8 @@ def fig_area():
     for r in loc.itertuples():
         ax.annotate(r.location, (r.longitude, r.latitude), fontsize=7, xytext=(4, 3), textcoords="offset points")
     ax.set(xlabel="Longitude (°E)", ylabel="Latitude (°N)", title="Study area: Palakkad district, Kerala, India")
-    ax.legend(fontsize=7, loc="upper left")
+    ax.margins(x=0.08, y=0.08)  # room for the labels at the edges
+    ax.legend(fontsize=7, loc="lower right")  # the top left holds Attappadi
     ax.grid(alpha=0.3)
     _save(fig, "paper_fig1_area.png")
 
@@ -45,7 +50,7 @@ def fig_methods(met, sv, pt):
     fig, axes = plt.subplots(1, 3, figsize=(12, 3.8))
     for ax, v in zip(axes, ("tmax", "tmin", "precip")):
         vals = [s[v][m]["crps"] for m in meths]
-        labels = ["ERA5 clim."] + meths[1:]
+        labels = [MNAME[m] for m in meths]
         cols = [C["clim"], C["raw"]] + [C["ours"] if m == "emos" else C["alt"] for m in meths[2:]]
         ax.bar(range(len(vals)), vals, color=cols)
         ax.set_xticks(range(len(vals)), labels, rotation=45, ha="right", fontsize=8)
@@ -75,16 +80,16 @@ def fig_official(pt):
     vs = [v for v in ("tmax", "tmin", "precip") if v in oc]
     x = np.arange(len(vs))
     for i, (k, lab, col) in enumerate((("imd_official", "IMD district forecast", C["imd"]), ("raw_mean", "Raw 3-model mean", C["raw"]),
-                                       ("ours_median", "CropCast (median)", C["ours"]))):
+                                       ("ours_median", "Served forecast (median)", C["ours"]))):
         axes[0].bar(x + (i - 1) * 0.27, [oc[v]["mae"][k] for v in vs], 0.27, color=col, label=lab)
     axes[0].set_xticks(x, [VNAME[v] for v in vs])
-    axes[0].set(ylabel="Mean absolute error at stations", title="Against the official forecast (same days)")
+    axes[0].set(ylabel="Mean absolute error at stations", title="Against the official forecast (same cases)")
     axes[0].legend(fontsize=7)
     ev = oc["precip"]["events"]
     names = list(ev)
     xx = np.arange(len(names))
     axes[1].bar(xx - 0.2, [ev[n]["imd_official"]["peirce"] for n in names], 0.4, color=C["imd"], label="IMD district forecast")
-    axes[1].bar(xx + 0.2, [ev[n]["ours_p>=0.5"]["peirce"] for n in names], 0.4, color=C["ours"], label="CropCast, P ≥ 0.5")
+    axes[1].bar(xx + 0.2, [ev[n]["ours_p>=0.5"]["peirce"] for n in names], 0.4, color=C["ours"], label="Served forecast, P ≥ 0.5")
     axes[1].set_xticks(xx, ["≥ 2.5 mm", "≥ 35.5 mm", "≥ 64.5 mm"])
     axes[1].set(ylabel="Peirce skill score", title="Rain events (pre-set threshold)")
     axes[1].legend(fontsize=7)
@@ -96,10 +101,10 @@ def fig_value(pt):
     fig, axes = plt.subplots(1, 3, figsize=(12, 3.6), sharey=True)
     for ax, (op, r) in zip(axes, dv.items()):
         a = sorted(float(k) for k in r["value"])
-        for k, lab, col in (("ours", "CropCast", C["ours"]), ("imd_official", "IMD district forecast", C["imd"]), ("raw_mean", "Raw models", C["raw"])):
+        for k, lab, col in (("ours", "Served forecast", C["ours"]), ("imd_official", "IMD district forecast", C["imd"]), ("raw_mean", "Raw model mean", C["raw"])):
             ax.plot(a, [r["value"][str(x)][k] if r["value"][str(x)][k] is not None else np.nan for x in a], "o-", color=col, label=lab)
         ax.axhline(0, color="k", lw=0.7)
-        ax.set(title=f"{op.replace('_', ' ')} (rain ≥ {r['threshold_mm']} mm)", xlabel="Cost / loss ratio", ylim=(-0.8, 1))
+        ax.set(title=f"{OPNAME.get(op, op.replace('_', ' ').capitalize())} (rain ≥ {r['threshold_mm']:g} mm)", xlabel="Cost / loss ratio", ylim=(-0.8, 1))
     axes[0].set_ylabel("Relative economic value")
     axes[0].legend(fontsize=7)
     _save(fig, "paper_fig5_value.png")

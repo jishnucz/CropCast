@@ -42,9 +42,9 @@ synoptic stations (Palakkad, Thrissur, Coimbatore). Baseline: each station's own
 - **Against station climatology:** CRPSS Tmax +0.08, Tmin +0.18, rain +0.10 (hold-out +0.10 / +0.21 / +0.07). Rain-event
   Brier skill +0.10 to +0.14. **Heat days (≥ 35 °C) are reliable but not better than climatology at Palakkad and
   Thrissur** (BSS −0.22, −0.36; Coimbatore +0.23).
-- **Against the official IMD district forecast** (211 KAU bulletins, Palakkad and Thrissur): MAE Tmax 1.40 vs 2.40 °C,
+- **Against the official IMD district forecast** (350 KAU bulletins, Palakkad and Thrissur): MAE Tmax 1.40 vs 2.40 °C,
   Tmin 0.80 vs 1.78 °C, rain 6.39 vs 7.40 mm (rain Holm p = 0.003). Heavy rain ≥ 64.5 mm: official detected none of 45
-  events, CropCast 13% at P ≥ 0.5 (false-alarm ratio 0.14).
+  forecasts (31 station days), CropCast 13% at P ≥ 0.5 (false-alarm ratio 0.14).
 - **Decision value (simulation):** higher relative economic value than the official forecast and the raw models for
   spraying, sun-drying and top-dressing at every cost/loss ratio 0.1–0.6.
 - **Retraining:** refitting the served model during 2026 made Tmax worse under every schedule tested (quarterly,
@@ -228,7 +228,7 @@ Settings go in `.env` at the repository root (gitignored; the backend loads it a
   through NASA CMR and Earthdata cloud OPeNDAP), summed over the 08:30–08:30 window. A satellite estimate, not a gauge
 - Station observations: IMD synoptic stations Palakkad (43335), Thrissur (43357) and Coimbatore (43321). FM-12 SYNOP
   from NOAA ISD (`noaa-global-hourly-pds`, to 2025-08-24, where NOAA's India feed stops) and raw SYNOP from Ogimet (WMO
-  GTS, 2025 to the present). The two decodings agree on 98-100% of overlapping days (`research/results/station_sources.json`).
+  GTS, 2025 to the present). The two decodings agree on 99–100% of overlapping days (`research/results/station_sources.json`).
 - Rain windows: gauges, IMD gridded rain and IMD forecasts are 24 h totals to 08:30 IST. The deployed rain model uses
   NWP rain summed over the same window (`research.fetch.fetch_rain0830`, `config.RAIN_WINDOW`).
 - Official forecasts: IMD district forecasts printed in KAU agromet advisory bulletins (`research.fetch_bulletins`). Meteostat was checked and not used: its Palakkad rain is model output

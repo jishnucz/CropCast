@@ -62,7 +62,7 @@ It is the full archive that exists for all three models (ECMWF's open 0.25° arc
 
 ### 5. Is it really better than IMD's official forecast?
 
-On identical days at the stations (211 KAU bulletins):
+On identical cases at the stations (350 KAU bulletins, issued on 211 dates):
 
 | Variable | Our error | Official error | Holm p |
 |---|---|---|---|
@@ -71,7 +71,7 @@ On identical days at the stations (211 KAU bulletins):
 | Daily rain | 6.39 mm | 7.40 mm | 0.003 |
 
 Heavy rain of 64.5 mm or more:
-- the official forecast caught none of 45 events;
+- the official forecast caught none of the 45 forecasts for the 31 heavy-rain station days;
 - ours caught 13% (6 of 45), and 6 of its 7 warnings were correct.
 
 **Context.** IMD's forecast is a single district value for planning. Ours adds probabilities for a particular place. We build on IMD's own gauge data; we don't replace IMD's warnings. The app tells farmers to always follow official IMD and KSDMA warnings.
