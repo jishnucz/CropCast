@@ -24,7 +24,7 @@
 \author[inst1]{Jishnu M\corref{cor1}}
 \ead{jishnum2017123@gmail.com}
 \cortext[cor1]{Corresponding author.}
-%% Co-author of the conference version (ICITIIT 2026); add her if she agrees: \author[inst1]{Shanmuga Priya S}
+\author[inst1]{Shanmuga Priya S}
 \address[inst1]{Amrita School of Computing, Amrita Vishwa Vidyapeetham, Coimbatore, India}
 
 \begin{abstract}
@@ -37,7 +37,8 @@ statistical post-processing \sep EMOS \sep probabilistic forecasting \sep agrome
 
 \end{frontmatter}
 
-\linenumbers
+%% Line numbers are for the reviewers. Clean copy: pdflatex "\def\cleancopy{}\input{main}"
+\ifdefined\cleancopy\else\linenumbers\fi
 
 \section*{Practical implications}
 
@@ -48,7 +49,7 @@ With a simple, well-tested statistical method, the service gives probabilistic f
 Five lessons stand out for advisory services:
 \begin{enumerate}
 \item Choose the training truth carefully. Learning rain from gauge-based IMD gridded data improved forecasts more than any choice of model, and deep learning gave no gain over the simple method with less than three years of data.
-\item Check forecasts at the point scale. Before calibration to the stations, the forecast's ``likely range'' for the daytime high held only half the time; after it, about three times in four. A range that is too narrow misleads farmers about how certain the forecast is.
+\item Check forecasts against weather stations, not only against gridded data. Before calibration to the stations, the forecast's ``likely range'' for the daytime high held only half the time; after it, about three times in four. A range that is too narrow misleads farmers about how certain the forecast is.
 \item Publish the decisions' track record, not only forecast skill. A statement such as ``when we said spray, rain stayed below 5~mm nine times in ten'' is something a farmer can judge, and it can be checked.
 \item Do not retrain on a timetable by default. A model trained once kept its skill through the following year, while refitting it every week, month or quarter made the daytime-high forecast worse. Replace the model only when a new one verifies at least as well on archived forecasts.
 \item Be open about skill. Where the chance of a 35\,\degC{} day is no better than the usual weather for the date, as at two of the three stations here, the service says so and labels it as a rough guide.
@@ -349,7 +350,7 @@ The decisions shown to farmers are often built from verified probabilities with 
 
 \subsection{Retrain only when it verifies better}
 
-More data did not help: refits that added the latest months made the Tmax forecast worse under every schedule tested, and the 365-day window, which keeps only the most recent year, was the worst. We did not diagnose the cause. One plausible reason, not tested here, is that a training set ending in the latest months over-represents those seasons, while the EMOS mean has no seasonal terms beyond the climatological mean. Whatever the cause, the practical rule is to treat every refit as a candidate and to replace the served model only when the candidate verifies at least as well on archived forecasts. The application follows this rule: refits are registered as candidates, and a non-inferiority test fixed in advance, run on the archived forecasts, decides whether one replaces the served model. For Tmin a 365-day window is such a candidate.
+For an operational service this is good news: a model trained once kept its skill for a year, so no retraining timetable is needed. More data did not help: refits that added the latest months made the Tmax forecast worse under every schedule tested, and the 365-day window, which keeps only the most recent year, was the worst. We did not diagnose the cause. One plausible reason, not tested here, is that a training set ending in the latest months over-represents those seasons, while the EMOS mean has no seasonal terms beyond the climatological mean. Whatever the cause, the practical rule is to treat every refit as a candidate and to replace the served model only when the candidate verifies at least as well on archived forecasts. The application follows this rule: refits are registered as candidates, and a non-inferiority test fixed in advance, run on the archived forecasts, decides whether one replaces the served model. For Tmin a 365-day window is such a candidate.
 
 \subsection{Limitations}
 
@@ -376,14 +377,15 @@ We thank Kerala Agricultural University for the agromet advisory bulletins. Stat
 All code, the forecast--observation pairs and the result files behind every number and figure are openly available at \url{https://github.com/jishnucz/CropCast} and will be archived on Zenodo on acceptance. Frozen copies of the data, the out-of-fold forecasts and the results, each with a SHA-256 manifest, are included; \texttt{python -m research.reproduce paper\_v1} regenerates every table from them and checks each number. The software was written with the assistance of Claude (Anthropic). Third-party data are subject to their providers' terms: IMD gridded rainfall, NOAA ISD, ERA5 (Copernicus), Open-Meteo (CC BY 4.0), SoilGrids (CC BY 4.0) and OpenStreetMap (ODbL).
 
 \section*{Declaration of generative AI and AI-assisted technologies in the writing process}
-During the preparation of this work the author used Claude (Anthropic) in order to write and review the analysis and application code, run the analyses, and draft and edit the text of this manuscript. After using this tool, the author reviewed and edited the content as needed and takes full responsibility for the content of the published article.
+During the preparation of this work the authors used Claude (Anthropic) in order to write and review the analysis and application code, run the analyses, and draft and edit the text of this manuscript. After using this tool, the authors reviewed and edited the content as needed and take full responsibility for the content of the published article.
 
 \section*{CRediT authorship contribution statement}
 \textbf{Jishnu M:} Conceptualization, Methodology, Software, Validation, Formal analysis, Investigation, Data curation, Writing -- original draft, Writing -- review \& editing, Visualization.
-%% If your guide is a co-author, add their roles here, for example: Supervision, Writing -- review & editing.
+
+\textbf{Shanmuga Priya S:} Supervision, Writing -- review \& editing.
 
 \section*{Declaration of competing interest}
-The author declares no competing interests.
+The authors declare no competing interests.
 
 \appendix
 \setcounter{table}{0}

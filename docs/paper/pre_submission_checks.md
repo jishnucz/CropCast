@@ -46,6 +46,11 @@ Claude (Anthropic), the AI assistant declared in the manuscript.
 
 ## 4. Plagiarism
 - **Web spot check:** four distinctive sentences from the paper were searched on the web. None was found elsewhere.
+- **Similarity check with tools, run locally:** the manuscript was compared with the 11 sources available open access
+  (arXiv, Copernicus, Mausam and repository copies):
+  - Exact overlap: no run of 8 or more identical words, so 0% of the text matches.
+  - Paraphrase: none of the 230 sentences reaches a cosine similarity of 0.85 with any of 4,295 source sentences
+    (sentence-transformers/all-mpnet-base-v2). The closest pairs only share a topic.
 - **Full check:** run the manuscript through the institution's Turnitin or iThenticate before submission. Expect matches
   only on standard phrases and the journal's own declaration wording.
 - **Self-overlap with the conference paper:** journals check new submissions against the authors' own earlier papers.
@@ -58,14 +63,20 @@ Claude (Anthropic), the AI assistant declared in the manuscript.
   written with its assistance.
 - **Style scan:** none of the words typical of machine-written text (delve, crucial, robust, furthermore, moreover and
   others) appear. Sentence lengths vary widely. Long run-in lists were turned into proper lists.
+- **AI detectors, run locally on each section:**
+  - desklib/ai-text-detector-v1.01 (DeBERTa-v3-large; leads the RAID benchmark per its model card): 2% for the whole
+    paper, no section above 5%. Four human-written papers from 2014–2020 scored 3–19% on the same detector.
+  - Hello-SimpleAI/chatgpt-detector-roberta: 0% for the paper and for the controls alike, so it cannot tell these texts
+    apart.
+  - These scores do not mean no AI was used. It was, and it is declared.
 - AI detectors are unreliable. With the use declared, the journals' policies are met. Do not run the text through
   "humaniser" tools: hidden AI use is what counts as misconduct.
 - The author should read the whole paper, rewrite parts in their own words where they wish, and be able to explain every
   result (`likely_questions_and_answers.md`).
 
 ## 6. For the author and the guide
-1. **Co-authorship:** Shanmuga Priya S co-authored the conference version. Add her if she agrees (see the comment in
-   `main.tex`), with her CRediT roles, and change "the author" to "the authors" in the declarations.
+1. **Co-authorship:** done. Shanmuga Priya S, the guide and co-author of the conference version, is the second author.
+   Her CRediT roles are "Supervision, Writing – review & editing"; extend them if she did more.
 2. **Funding statement:** add one, for example "This research did not receive any specific grant", if that is true.
 3. **Journal:** Meteorological Applications (best scope fit, double-blind review) or Climate Services.
 4. **Repository:** rename the GitHub repository to CropCast and make it public; archive it on Zenodo on acceptance.

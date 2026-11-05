@@ -8,7 +8,8 @@ for verification. A FastAPI and React application serves the forecasts to farmer
 go/wait calls for spraying, top-dressing and sun-drying, heavy-rain alerts, a crop water balance, a fertiliser
 calculator and an advisor.
 
-MTech project by Jishnu M. The study is written up as a journal manuscript for *Climate Services*
+MTech project by Jishnu M, guided by Shanmuga Priya S (Amrita School of Computing, Amrita Vishwa Vidyapeetham,
+Coimbatore). The study is written up as a journal manuscript for *Climate Services*
 ([docs/paper/](docs/paper/)).
 
 **Research question.** With only a few years of archived forecasts and a handful of weather stations, can simple
@@ -257,7 +258,7 @@ Settings go in `.env` at the repository root (gitignored; the backend loads it a
 
 ## Authorship and use of AI
 
-CropCast was built by Jishnu M as an MTech project. The code, the analyses and drafts of the manuscript were written
+CropCast was built by Jishnu M as an MTech project guided by Shanmuga Priya S. The code, the analyses and drafts of the manuscript were written
 with the assistance of Claude (Anthropic), an AI assistant; every result was produced by the code in this repository and
 reviewed by the author, and the commits record the assistance (`Co-Authored-By: Claude`). The manuscript declares this
 in its "Declaration of generative AI and AI-assisted technologies in the writing process".

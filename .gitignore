@@ -61,6 +61,7 @@ research_analysis/
 # ...except the manuscript itself, which the README links to
 !docs/paper/CropCast_manuscript.pdf
 !docs/paper/CropCast_manuscript.docx
+!docs/paper/CropCast_manuscript_clean.pdf
 ~$*
 backend/site_cache.json
 backend/push_vapid.pem

@@ -48,3 +48,6 @@
 2026-11-04 07:05:22  pairs rebuilt
 2026-11-04 07:05:25  pairs through 2026-10-28, models trained through 2026-10-28, metrics 0 days old -> refit=False full=False
 2026-11-04 07:05:25  update finished
+2026-11-05 11:20:49  update started
+2026-11-05 11:22:58  live forecasts logged for 14 locations (raw inputs archived)
+2026-11-05 11:22:59  morning alerts: sent 0, nothing to say 0, removed 0, failed 0
