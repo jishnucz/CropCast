@@ -168,6 +168,14 @@ Each forecast is matched only to an observation with the same window. The window
 
 The temperature rows compare with the served forecast as deployed, whose station map uses all three stations outside the test block. The paper's leave-one-station-out map, which is what a location without a station gets, gives −0.057 and −0.060.
 
+**More forecast models.** `python -m research.experiments_more_models fetch`, then `python -m research.experiments_more_models` (`research/results/runs/more_models.json`). It adds JMA GSM and GEM (archived since 2024) and ECMWF's AI model AIFS and the UK Met Office global model (since 2025) to station-specific EMOS at the three stations, comparing on identical rows.
+- **Daytime high:** with all four, CRPS fell by 0.164 °C in cross-validation and by 0.167 °C in the 2026 hold-out (0.85 → 0.69, p < 0.001). AIFS alone gave −0.112 and −0.122.
+- **Rain:** better in every combination (2026: −0.12 to −0.34 mm), not always significant after Holm adjustment.
+- **Night low:** no robust gain.
+- **Leakage check** (`docs/audit/analysis/aifs_lead_check.py`): AIFS's skill falls with lead time as a real forecast's does.
+
+Not yet in the served forecast: that needs the four models at all 14 locations and a gated candidate. `docs/assessment_2026-11-05.md` puts this and the other findings in context.
+
 `research.served.STATION_EMOS` lists the variables that the Palakkad, Thrissur and Coimbatore locations take from their own station's EMOS, with no station map. The other 11 locations, and any map point, keep the pooled EMOS and the map.
 
 This is a change of method, not a refit. Routine refits (`research.update --refit`, `research.served --deploy`, `research.registry candidate`) keep production's configuration, so the gate's consistency check still means what it says. `python -m research.served --deploy --station-emos` builds a candidate with station EMOS; one was registered on 5 November 2026 as `served-2026-10-29-480f3a85`. On the gate's 90-day check set it moves the station forecasts by 0.49 °C (Tmax) and 0.24 °C (Tmin) on average, and its spread is 1.21 and 1.16 times the champion's. Both exceed the consistency limits (0.10 °C and 0.9–1.1), so the gate will reject it by design. Adopting it is the owner's decision: `python -m research.registry promote served-2026-10-29-480f3a85 --override "reason"`. It is best made once the live replay has 90 station days and shows that the skill holds (`python -m research.registry evaluate served-2026-10-29-480f3a85`).

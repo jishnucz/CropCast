@@ -1,0 +1,146 @@
+{
+ "Palakkad era5": {
+  "cell": [
+   10.75,
+   76.75,
+   88.0
+  ],
+  "tmax": {
+   "n": 951,
+   "bias": -0.18,
+   "mae": 1.24,
+   "r": 0.905
+  },
+  "tmin": {
+   "n": 915,
+   "bias": 0.26,
+   "mae": 0.71,
+   "r": 0.789
+  },
+  "precip": {
+   "n": 913,
+   "bias": -2.97,
+   "mae": 5.8,
+   "r": 0.46,
+   "rain_days_station": 275,
+   "rain_day_hit_rate": 0.72,
+   "rain_day_false_alarm_ratio": 0.32
+  }
+ },
+ "Palakkad era5_land": {
+  "cell": [
+   10.800003,
+   76.70001,
+   88.0
+  ],
+  "tmax": {
+   "n": 951,
+   "bias": -1.45,
+   "mae": 1.8,
+   "r": 0.896
+  },
+  "tmin": {
+   "n": 915,
+   "bias": -1.0,
+   "mae": 1.24,
+   "r": 0.682
+  },
+  "precip": null
+ },
+ "Thrissur era5": {
+  "cell": [
+   10.5,
+   76.25,
+   15.0
+  ],
+  "tmax": {
+   "n": 950,
+   "bias": -1.05,
+   "mae": 1.51,
+   "r": 0.847
+  },
+  "tmin": {
+   "n": 888,
+   "bias": 0.9,
+   "mae": 0.96,
+   "r": 0.812
+  },
+  "precip": {
+   "n": 888,
+   "bias": -1.24,
+   "mae": 7.64,
+   "r": 0.486,
+   "rain_days_station": 313,
+   "rain_day_hit_rate": 0.91,
+   "rain_day_false_alarm_ratio": 0.35
+  }
+ },
+ "Thrissur era5_land": {
+  "cell": [
+   10.5,
+   76.20001,
+   15.0
+  ],
+  "tmax": {
+   "n": 950,
+   "bias": -2.17,
+   "mae": 2.3,
+   "r": 0.867
+  },
+  "tmin": {
+   "n": 888,
+   "bias": 0.27,
+   "mae": 0.65,
+   "r": 0.81
+  },
+  "precip": null
+ },
+ "Coimbatore era5": {
+  "cell": [
+   11.0,
+   77.0,
+   395.0
+  ],
+  "tmax": {
+   "n": 944,
+   "bias": -1.4,
+   "mae": 1.47,
+   "r": 0.922
+  },
+  "tmin": {
+   "n": 941,
+   "bias": 0.62,
+   "mae": 0.76,
+   "r": 0.897
+  },
+  "precip": {
+   "n": 940,
+   "bias": 1.02,
+   "mae": 2.89,
+   "r": 0.276,
+   "rain_days_station": 102,
+   "rain_day_hit_rate": 0.8,
+   "rain_day_false_alarm_ratio": 0.65
+  }
+ },
+ "Coimbatore era5_land": {
+  "cell": [
+   11.0,
+   77.0,
+   395.0
+  ],
+  "tmax": {
+   "n": 944,
+   "bias": -2.81,
+   "mae": 2.82,
+   "r": 0.904
+  },
+  "tmin": {
+   "n": 941,
+   "bias": -1.05,
+   "mae": 1.19,
+   "r": 0.865
+  },
+  "precip": null
+ }
+}
