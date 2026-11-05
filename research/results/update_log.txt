@@ -51,3 +51,8 @@
 2026-11-05 11:20:49  update started
 2026-11-05 11:22:58  live forecasts logged for 14 locations (raw inputs archived)
 2026-11-05 11:22:59  morning alerts: sent 0, nothing to say 0, removed 0, failed 0
+2026-11-05 11:32:47  pairs rebuilt
+2026-11-05 11:32:50  monitor skipped: 'raw'
+2026-11-05 11:33:13  verification database updated
+2026-11-05 11:33:14  pairs through 2026-10-29, models trained through 2026-10-28, metrics 1 days old -> refit due=False full due=False; running refit=False full=False
+2026-11-05 11:33:14  update finished

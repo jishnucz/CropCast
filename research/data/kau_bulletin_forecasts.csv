@@ -1,9 +1,4 @@
 date,rain,tmax,tmin,lead,location,issued,source
-2026-10-17,20.0,35.0,25.0,1,Palakkad,2026-10-16,https://kau.in/sites/default/files/aasreports/palakkad_e_59.pdf
-2026-10-18,6.0,35.0,25.0,2,Palakkad,2026-10-16,https://kau.in/sites/default/files/aasreports/palakkad_e_59.pdf
-2026-10-19,5.0,35.0,25.0,3,Palakkad,2026-10-16,https://kau.in/sites/default/files/aasreports/palakkad_e_59.pdf
-2026-10-20,3.0,35.0,25.0,4,Palakkad,2026-10-16,https://kau.in/sites/default/files/aasreports/palakkad_e_59.pdf
-2026-10-21,8.0,35.0,25.0,5,Palakkad,2026-10-16,https://kau.in/sites/default/files/aasreports/palakkad_e_59.pdf
 2026-10-28,0.4,34.0,25.0,1,Palakkad,2026-10-27,https://kau.in/sites/default/files/aasreports/palakkad_e_60.pdf
 2026-10-29,0.1,34.0,25.0,2,Palakkad,2026-10-27,https://kau.in/sites/default/files/aasreports/palakkad_e_60.pdf
 2026-10-30,0.1,34.0,25.0,3,Palakkad,2026-10-27,https://kau.in/sites/default/files/aasreports/palakkad_e_60.pdf
@@ -24,11 +19,6 @@ date,rain,tmax,tmin,lead,location,issued,source
 2026-10-26,10.2,31.0,25.0,3,Palakkad,2026-10-23,https://kau.in/sites/default/files/aasreports/pkd_eng_43_vab_bullettin_23.10.2026.pdf
 2026-10-27,4.2,31.0,25.0,4,Palakkad,2026-10-23,https://kau.in/sites/default/files/aasreports/pkd_eng_43_vab_bullettin_23.10.2026.pdf
 2026-10-28,0.5,31.0,25.0,5,Palakkad,2026-10-23,https://kau.in/sites/default/files/aasreports/pkd_eng_43_vab_bullettin_23.10.2026.pdf
-2026-10-17,10.0,33.0,25.0,1,Thrissur,2026-10-16,https://kau.in/sites/default/files/aasreports/thrissur_e_56.pdf
-2026-10-18,5.0,33.0,25.0,2,Thrissur,2026-10-16,https://kau.in/sites/default/files/aasreports/thrissur_e_56.pdf
-2026-10-19,3.0,33.0,25.0,3,Thrissur,2026-10-16,https://kau.in/sites/default/files/aasreports/thrissur_e_56.pdf
-2026-10-20,3.0,33.0,25.0,4,Thrissur,2026-10-16,https://kau.in/sites/default/files/aasreports/thrissur_e_56.pdf
-2026-10-21,5.0,33.0,25.0,5,Thrissur,2026-10-16,https://kau.in/sites/default/files/aasreports/thrissur_e_56.pdf
 2026-10-28,0.2,32.0,24.0,1,Thrissur,2026-10-27,https://kau.in/sites/default/files/aasreports/thrissur_e_57.pdf
 2026-10-29,0.2,32.0,24.0,2,Thrissur,2026-10-27,https://kau.in/sites/default/files/aasreports/thrissur_e_57.pdf
 2026-10-30,0.1,32.0,24.0,3,Thrissur,2026-10-27,https://kau.in/sites/default/files/aasreports/thrissur_e_57.pdf
@@ -299,6 +289,11 @@ date,rain,tmax,tmin,lead,location,issued,source
 2026-10-12,0.4,36.0,26.0,3,Palakkad,2026-10-09,palakkad_e_58.pdf
 2026-10-13,0.1,36.0,26.0,4,Palakkad,2026-10-09,palakkad_e_58.pdf
 2026-10-14,0.5,36.0,26.0,5,Palakkad,2026-10-09,palakkad_e_58.pdf
+2026-10-17,20.0,35.0,25.0,1,Palakkad,2026-10-16,palakkad_e_59.pdf
+2026-10-18,6.0,35.0,25.0,2,Palakkad,2026-10-16,palakkad_e_59.pdf
+2026-10-19,5.0,35.0,25.0,3,Palakkad,2026-10-16,palakkad_e_59.pdf
+2026-10-20,3.0,35.0,25.0,4,Palakkad,2026-10-16,palakkad_e_59.pdf
+2026-10-21,8.0,35.0,25.0,5,Palakkad,2026-10-16,palakkad_e_59.pdf
 2025-06-11,8.0,8.0,8.0,1,Palakkad,2025-06-10,palakkad_e_6.pdf
 2025-06-12,8.0,8.0,8.0,2,Palakkad,2025-06-10,palakkad_e_6.pdf
 2025-06-13,8.0,8.0,8.0,3,Palakkad,2025-06-10,palakkad_e_6.pdf
@@ -1298,6 +1293,11 @@ date,rain,tmax,tmin,lead,location,issued,source
 2026-10-12,0.8,35.0,25.0,3,Thrissur,2026-10-09,thrissur_e_55.pdf
 2026-10-13,0.2,35.0,25.0,4,Thrissur,2026-10-09,thrissur_e_55.pdf
 2026-10-14,1.0,35.0,25.0,5,Thrissur,2026-10-09,thrissur_e_55.pdf
+2026-10-17,10.0,33.0,25.0,1,Thrissur,2026-10-16,thrissur_e_56.pdf
+2026-10-18,5.0,33.0,25.0,2,Thrissur,2026-10-16,thrissur_e_56.pdf
+2026-10-19,3.0,33.0,25.0,3,Thrissur,2026-10-16,thrissur_e_56.pdf
+2026-10-20,3.0,33.0,25.0,4,Thrissur,2026-10-16,thrissur_e_56.pdf
+2026-10-21,5.0,33.0,25.0,5,Thrissur,2026-10-16,thrissur_e_56.pdf
 2025-06-11,8.0,8.0,8.0,1,Thrissur,2025-06-10,thrissur_e_6.pdf
 2025-06-12,8.0,8.0,8.0,2,Thrissur,2025-06-10,thrissur_e_6.pdf
 2025-06-13,8.0,8.0,8.0,3,Thrissur,2025-06-10,thrissur_e_6.pdf

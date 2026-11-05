@@ -4,7 +4,7 @@ What was checked before submission, what was found, and what is still for the au
 Claude (Anthropic), the AI assistant declared in the manuscript.
 
 ## 1. References
-- All 32 references were looked up in Crossref (title, journal, volume, pages, DOI). Conference papers and books were
+- All 34 references were looked up in Crossref (title, journal, volume, pages, DOI). Conference papers and books were
   checked by title. None is fabricated.
 - **Fixed:** the author order of Messner et al. (2014) was wrong: Zeileis is third, Wilks fourth.
 - DOIs were added for every journal article. Two DOIs with `<` `>` characters were left out because they break LaTeX.

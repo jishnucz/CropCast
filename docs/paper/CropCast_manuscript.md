@@ -508,7 +508,7 @@ For a smallholder district in Kerala with three free model forecasts and 2.7 yea
 5. **The decisions themselves verify.** The go/wait calls the application shows were right on 91–95% of "go" days, with relative economic value 0.27–0.57.
 6. **A model trained once stays good.** It kept its skill for a year, so a refit should replace it only when it verifies better.
 
-The next steps are a longer record, more gauges and a field study with farmers. Sharper heat-day probabilities and better amounts on extreme-rain days are the clearest targets for improvement.
+The next steps are a longer record, more gauges and a field study with farmers. On the forecasting side, three extensions are promising: predictors from the ensemble systems themselves (51 ECMWF and 31 GFS members), which measure uncertainty better than three models can; station-specific EMOS parameters (Lerch and Baran, 2017) to capture each station's own bias; and a censored, shifted gamma distribution for rain (Scheuerer and Hamill, 2015). Sharper heat-day probabilities and better amounts on extreme-rain days are the clearest targets for improvement.
 
 ---
 
@@ -572,6 +572,7 @@ LightGBM settings were chosen among six candidates by training on January–Sept
 - Ke, G., LightGBM: a highly efficient gradient boosting decision tree. *Advances in Neural Information Processing Systems*, 30.
 - Krishnakumar, K.N., Prasada Rao, G.S.L.H.V. and Gopakumar, C.S. (2009) Rainfall trends in twentieth century over Kerala, India. *Atmospheric Environment*, 43, 1940–1944.
 - Kuleshov, V., Fenner, N. and Ermon, S. (2018) Accurate uncertainties for deep learning using calibrated regression. *Proceedings of the 35th International Conference on Machine Learning*, PMLR 80, 2796–2804.
+- Lerch, S. and Baran, S. (2017) Similarity-based semi-local estimation of post-processing models. *Journal of the Royal Statistical Society: Series C (Applied Statistics)*, 66, 29–51.
 - Maini, P. and Basu, S. (2016) Economic impact of the agro meteorological advisory services of Ministry of Earth Sciences – a review. *Mausam*, 67, 297–310.
 - Messner, J.W., Mayr, G.J., Zeileis, A. and Wilks, D.S. (2014) Heteroscedastic extended logistic regression for postprocessing of ensemble guidance. *Monthly Weather Review*, 142, 448–456.
 - Murphy, A.H. (1993) What is a good forecast? An essay on the nature of goodness in weather forecasting. *Weather and Forecasting*, 8, 281–293.
@@ -579,6 +580,7 @@ LightGBM settings were chosen among six candidates by training on January–Sept
 - Poggio, L. et al. (2021) SoilGrids 2.0: producing soil information for the globe with quantified spatial uncertainty. *SOIL*, 7, 217–240.
 - Rasp, S. and Lerch, S. (2018) Neural networks for postprocessing ensemble weather forecasts. *Monthly Weather Review*, 146, 3885–3900.
 - Richardson, D.S. (2000) Skill and relative economic value of the ECMWF ensemble prediction system. *Quarterly Journal of the Royal Meteorological Society*, 126, 649–667.
+- Scheuerer, M. and Hamill, T.M. (2015) Statistical postprocessing of ensemble precipitation forecasts by fitting censored, shifted gamma distributions. *Monthly Weather Review*, 143, 4578–4596.
 - Schulz, B. and Lerch, S. (2022) Machine learning methods for postprocessing ensemble forecasts of wind gusts: a systematic comparison. *Monthly Weather Review*, 150, 235–257.
 - Taillardat, M., Mestre, O., Zamo, M. and Naveau, P. (2016) Calibrated ensemble forecasts using quantile regression forests and ensemble model output statistics. *Monthly Weather Review*, 144, 2375–2393.
 - Vannitsem, S. et al. (2021) Statistical postprocessing for weather forecasts: review, challenges, and avenues in a big data world. *Bulletin of the American Meteorological Society*, 102, E681–E699.
