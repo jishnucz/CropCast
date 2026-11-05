@@ -34,9 +34,10 @@ SEASONS = ("dry", "sw", "ne")  # Jan-May, Jun-Sep (south-west monsoon), Oct-Dec 
 GRID = np.linspace(0, 1, 401)
 L99 = np.linspace(0.01, 0.99, 99)  # quantile levels for CRPS (quantile-score approximation, same for every method)
 EV = {**EVENTS, "rain_2.5": ("precip", ">=", 2.5), "rain_5": ("precip", ">=", 5.0)}
-# variables served at the three station locations by EMOS on the station's own record (deploy). Chosen in
-# research/results/runs/extensions.json: better than the deployed form in cross-validation (Holm p < 0.05) and not
-# worse on the 2026 hold-out; rain did not improve. Reaches farmers only through the registry's promotion gate.
+# variables the three station locations take from EMOS on the station's own record, in a candidate built with
+# --deploy --station-emos. Chosen in research/results/runs/extensions.json: better than the deployed form in
+# cross-validation (Holm p < 0.05) and not worse on the 2026 hold-out; rain did not improve. Routine refits keep
+# production's configuration, so the gate's consistency check (meant for same-configuration refits) stays meaningful.
 STATION_EMOS = ("tmax", "tmin")
 
 
@@ -390,16 +391,18 @@ def calibrate_which(res):
     return out
 
 
-def deploy(df, u_season=None, res=None, dest=None):
+def deploy(df, u_season=None, res=None, dest=None, station_vars=None):
     """Fit the served models on all pairs and, for the variables where it verified better, the PIT maps on the
     stations' out-of-sample PITs; write meta last. dest: a folder for a registry candidate (research.registry);
-    default backend/nwp_models (only when no registry decides what is in production)."""
+    default backend/nwp_models (only when no registry decides what is in production). station_vars: variables
+    served by each station's own EMOS; default: as in production."""
     from research import served as mod  # pickle by the importable module path, even when run as python -m
     out = dest or MODELS_DIR
-    s = mod.Served().fit(df, STATION_EMOS)
+    old = MODELS_DIR / "served.pickle"
+    prod = pickle.loads(old.read_bytes()) if old.exists() else None
+    s = mod.Served().fit(df, tuple(getattr(prod, "station", {})) if station_vars is None else station_vars)
     if u_season is None:  # refit without a new evaluation: keep the maps from the last full evaluation
-        old = MODELS_DIR / "served.pickle"
-        s.pit = pickle.loads(old.read_bytes()).pit if old.exists() else {}
+        s.pit = prod.pit if prod else {}
     else:
         s.pit = {v: mod.PitMap().fit(*u_season[v]) for v in calibrate_which(res)}
     tmp = out / "served.pickle.tmp"
@@ -459,16 +462,21 @@ def self_check():
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--deploy", action="store_true", help="refit and deploy only (keeps the calibration maps)")
+    ap.add_argument("--station-emos", action="store_true", help="with --deploy: the station locations take their own "
+                    "station's EMOS for STATION_EMOS (a method change, not a refit)")
     a = ap.parse_args(argv)
     self_check()
     df = pd.read_csv(PAIRS, parse_dates=["date"]).reset_index(drop=True)
     df["sin_doy"], df["cos_doy"] = np.sin(2 * np.pi * df.doy / 365), np.cos(2 * np.pi * df.doy / 365)
     from . import registry
     if a.deploy:
+        sv = STATION_EMOS if a.station_emos else None
         if registry.PROD.exists():  # the registry decides what farmers get: a refit is only a candidate
-            print("candidate", registry.candidate_from(df, note="refit, station maps kept (served --deploy)"))
+            note = ("station EMOS for " + ", ".join(STATION_EMOS) + " at the station locations (served --deploy --station-emos)"
+                    if a.station_emos else "refit, station maps kept (served --deploy)")
+            print("candidate", registry.candidate_from(df, note=note, station_vars=sv))
         else:
-            deploy(df)
+            deploy(df, station_vars=sv)
         return
     res, u = evaluate(df)
     from .evaluate import _finite

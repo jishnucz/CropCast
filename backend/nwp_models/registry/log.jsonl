@@ -1,2 +1,4 @@
 {"at": "2026-11-04T14:23:48+00:00", "event": "registered", "version": "served-2026-10-28-070c0da6", "note": "production when the registry started"}
 {"at": "2026-11-04T14:23:49+00:00", "event": "promoted", "version": "served-2026-10-28-070c0da6", "reason": "first champion: the model in production when the registry started", "previous": null}
+{"at": "2026-11-05T07:41:42+00:00", "event": "registered", "version": "served-2026-10-29-480f3a85", "note": "refit, station maps kept (served --deploy)"}
+{"at": "2026-11-05T07:45:46+00:00", "event": "note", "version": "served-2026-10-29-480f3a85", "note": "correction: the station-EMOS candidate (the Palakkad, Thrissur and Coimbatore locations take their own station EMOS for tmax and tmin; research/results/runs/extensions.json), registered before served --deploy took --station-emos. It differs from the champion beyond the consistency limits by design (90-day check set: mean abs diff 0.49 / 0.24 degC, sigma ratio 1.21 / 1.16)"}

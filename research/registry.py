@@ -121,14 +121,14 @@ def register_current():
     return v
 
 
-def candidate_from(df, u=None, res=None, note="candidate"):
+def candidate_from(df, u=None, res=None, note="candidate", station_vars=None):
     """Fit the served pack on df into the registry as a candidate (u, res: station maps from a fresh evaluation;
-    without them the champion's maps are kept). Production does not change."""
+    without them the champion's maps are kept; station_vars: see research.served.deploy). Production does not change."""
     from . import served
     tmp = REG / "_building"
     shutil.rmtree(tmp, ignore_errors=True)
     tmp.mkdir(parents=True)
-    served.deploy(df, u, res, dest=tmp)
+    served.deploy(df, u, res, dest=tmp, station_vars=station_vars)
     for f in ("climatology_mean.csv", "locations.csv"):
         shutil.copy2(MODELS_DIR / f, tmp / f)
     v = register(tmp, note)
