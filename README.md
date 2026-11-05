@@ -70,7 +70,7 @@ synoptic stations (Palakkad, Thrissur, Coimbatore). Baseline: each station's own
 | `backend/` | FastAPI app: `nwp_advisory.py` serves the forecasts, `decisions.py` the go/wait calls, `verify_api.py` the live record; `nwp_models/` holds the served model and its registry |
 | `frontend/` | React (Vite) application |
 | `data/` | Knowledge tables the app uses: rice stage calendar, crop thresholds, practices, advice |
-| `research/` | The study: `fetch` → `dataset` → `evaluate`, `served`, `rain_truth`, `experiments`, `experiments_cadence` → `paper_tables`, `paper_figures`; `registry.py` (model registry and promotion gate), `reproduce.py`, `freeze.py` |
+| `research/` | The study: `fetch` → `dataset` → `evaluate`, `served`, `rain_truth`, `experiments`, `experiments_cadence` → `paper_tables`, `paper_figures`; `registry.py` (model registry and promotion gate), `reproduce.py`, `freeze.py`; forecasting extensions `experiments_extensions.py`, `csgd.py`, `ensemble.py` |
 | `research/verify/` | Live verification: archive database, observation decoding (SYNOP, ERA5, IMERG), matching, scores, drift alerts |
 | `research/data/` | Paired forecast/observation table, ERA5 climatology, KAU bulletin forecasts, IMD sub-divisional rainfall; `raw/paper_v1/` frozen out-of-fold forecasts (other `raw/` downloads are gitignored) |
 | `research/datasets/paper_v1/`, `research/results/frozen/` | Frozen copies, with SHA-256 manifests, of the data and results behind the paper |
@@ -112,6 +112,7 @@ The daily update rebuilds the live pairs, so the live tables move away from the 
 
 `python -m research.update` runs every day:
 - it logs the day's forecast for every location, archiving the raw model responses it used;
+- it archives the day's ECMWF (51 members) and GFS (31 members) ensemble forecasts at every location (`research.ensemble`, below);
 - it sends the morning alerts;
 - it fetches the new days, rebuilds the pairs and verifies the logged live forecasts.
 
@@ -152,6 +153,30 @@ Each forecast is matched only to an observation with the same window. The window
 `research.update --refit` and `research.served` now produce candidates only. Tests: `python -m research.test_registry`.
 
 **Retraining cadence.** `python -m research.experiments_cadence` compares static, quarterly, monthly, weekly, sliding and seasonal EMOS refits on the frozen 2026 hold-out. In `research/results/runs/cadence.json`, every Tmax refit during 2026 was significantly worse at the stations than the model trained to 2025, by +0.04 to +0.21 °C CRPS. For Tmin, only a 365-day sliding window helped (−0.029 °C). So refits are candidates for the gate, never automatic.
+
+### Forecasting extensions
+
+`python -m research.experiments_extensions` (about 13 min) tests two changes on the frozen paper data, scored at the three IMD stations like the served forecast (`research/results/runs/extensions.json`). CRPS differences are in °C or mm, with negative meaning better, and 95% intervals. P-values are Holm-adjusted over all ten comparisons.
+
+| Change | Cross-validated | 2026 hold-out | Used? |
+|---|---|---|---|
+| Tmax from EMOS fitted on each station's own record | −0.054 [−0.079, −0.031], p < 0.001; better at all three stations | −0.044 [−0.086, −0.004], Holm p 0.24 | yes, in candidates |
+| Tmin, the same | −0.045 [−0.065, −0.029], p < 0.001; better at all three stations | −0.017 [−0.045, 0.009]; its 80% range covers 76% (served: 82%) | yes, in candidates |
+| Rain, the same | +0.000 [−0.099, 0.116] | +0.026 [−0.147, 0.209] | no |
+| Rain from a censored, shifted gamma (`research/csgd.py`) | +0.049 [−0.004, 0.106]; dry-day Brier 0.132 vs 0.125 | −0.012 [−0.074, 0.045]; Brier 0.130 vs 0.121 | no: the censored logistic stays |
+
+The temperature rows compare with the served forecast as deployed, whose station map uses all three stations outside the test block. The paper's leave-one-station-out map, which is what a location without a station gets, gives −0.057 and −0.060.
+
+`research.served.STATION_EMOS` lists the variables that the Palakkad, Thrissur and Coimbatore locations take from their own station's EMOS, with no station map. The other 11 locations, and any map point, keep the pooled EMOS and the map. Every refit (`research.update --refit`, `research.served --deploy`) and `research.registry candidate` now includes it. It reaches farmers only if the promotion gate passes.
+
+**Ensemble members** (`research/ensemble.py`). The daily update archives the ECMWF (51 members) and GFS (31 members) ensemble forecasts at every location from the Open-Meteo Ensemble API. Raw responses go to `archive/raw/`. Each member set's mean and spread per day and lead go to `archive/ensemble/features.csv`. Together they add about 0.3 MB a day. The API keeps no archive by lead time, so the record starts on 5 November 2026; ECMWF's TIGGE archive holds past ensembles if a longer record is needed sooner.
+
+| Command | Does |
+|---|---|
+| `python -m research.ensemble status` | Days archived, and whether training can start |
+| `python -m research.ensemble archive` | Fetches today's ensembles now (once a day per location; the daily update does this) |
+| `python -m research.ensemble train` | Once 180 days have both ensembles and ERA5, compares EMOS using the ensembles' own spread with the served EMOS (`research/results/runs/ensemble_emos.json`) |
+| `python -m research.ensemble self-check`, `python -m research.csgd` | Tests on synthetic data |
 
 ## Run the app
 
@@ -266,6 +291,7 @@ in its "Declaration of generative AI and AI-assisted technologies in the writing
 ## Future extensions
 
 - IMD and KAU station observations as truth, and a longer forecast archive as it accumulates
+- EMOS with the ensemble members' own spread, once about 180 days of them are archived (`research.ensemble train`)
 - ERA5-Land soil moisture as a predictor and target
 - Crop outcome records (yield, insurance claims) to measure decision value directly
 - More crops (coconut, banana, vegetables) and more districts, sharing one model across regions

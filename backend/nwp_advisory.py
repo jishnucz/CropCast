@@ -586,15 +586,16 @@ def forecast(location=None, season=None, sowing_date=None, lat=None, lon=None, c
     q, dist, used = {}, {}, {}
     S = s.get("served")
     seas = np.where(raw.index.month <= 5, 0, np.where(raw.index.month <= 9, 1, 2))  # as research.served.season_of
+    own = None if point else location  # a station's own EMOS is for the station; a nearby point gets the pooled one
     for v in (("tmax", "tmin", "precip") if S else s["models"]):
         X[f"clim_mean_{v}"] = [s["clim"].loc[(location, d), f"clim_mean_{v}"] for d in X.doy]
         q[v] = np.full((len(X), len(levels)), np.nan)
         if S:  # any available subset of the NWP models (a missing model falls back, never blanks the forecast)
-            mu, sd, used[v] = S.params(X, v)
+            mu, sd, used[v] = S.params(X, v, own)
             ok = ~np.isnan(mu)
             dist[v] = (mu, sd)
             if ok.any():
-                q[v][ok] = S.quantiles(v, mu[ok], sd[ok], seas[ok], levels)
+                q[v][ok] = S.quantiles(v, mu[ok], sd[ok], seas[ok], levels, own)
             continue
         model = s["models"][v]
         ok = X[[f"{v}_{m}" for m in sources]].notna().all(axis=1).values
@@ -617,12 +618,12 @@ def forecast(location=None, season=None, sowing_date=None, lat=None, lon=None, c
                 day["quantiles"][v] = {name: float(q[v][k][i]) for name, i in pick.items()}
                 if S:
                     mu, sd = (a[k:k + 1] for a in dist[v])
-                    day["quantiles"][v]["mean"] = float(S.mean(v, mu, sd, seas[k:k + 1])[0])
+                    day["quantiles"][v]["mean"] = float(S.mean(v, mu, sd, seas[k:k + 1], own)[0])
         if S:  # every chance from the same calibrated distribution as the amounts: they cannot contradict
             for ev, (v, op, t) in EVENTS.items():
                 if v in day["quantiles"]:
                     mu, sd = (a[k:k + 1] for a in dist[v])
-                    day["hazards"][ev] = float(S.prob(v, mu, sd, seas[k:k + 1], t, op)[0])
+                    day["hazards"][ev] = float(S.prob(v, mu, sd, seas[k:k + 1], t, op, own)[0])
             missing = sorted({m for v in used for m in sources if used[v][k] is not None and m not in used[v][k]})
             day["models_missing"] = missing  # non-empty = forecast made without these models (less certain)
         event_methods = {} if S else s["meta"].get("event_models", {})

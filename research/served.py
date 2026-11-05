@@ -34,6 +34,10 @@ SEASONS = ("dry", "sw", "ne")  # Jan-May, Jun-Sep (south-west monsoon), Oct-Dec 
 GRID = np.linspace(0, 1, 401)
 L99 = np.linspace(0.01, 0.99, 99)  # quantile levels for CRPS (quantile-score approximation, same for every method)
 EV = {**EVENTS, "rain_2.5": ("precip", ">=", 2.5), "rain_5": ("precip", ">=", 5.0)}
+# variables served at the three station locations by EMOS on the station's own record (deploy). Chosen in
+# research/results/runs/extensions.json: better than the deployed form in cross-validation (Holm p < 0.05) and not
+# worse on the 2026 hold-out; rain did not improve. Reaches farmers only through the registry's promotion gate.
+STATION_EMOS = ("tmax", "tmin")
 
 
 def season_of(dates):
@@ -82,43 +86,58 @@ def pit(v, mu, sd, y, rng):
 
 
 class Served:
-    """EMOS for each variable and NWP-model subset, plus the station PIT maps. Used by the backend."""
+    """EMOS for each variable and NWP-model subset, plus the station PIT maps. Used by the backend.
+    For the variables in station_vars, each IMD station's location is served by EMOS fitted on that station's own
+    observations, already calibrated there, so the station map is not applied at those locations."""
 
-    def fit(self, df):
+    def fit(self, df, station_vars=()):
         self.models = {v: {sub: EMOS(v, sub).fit(fit_frame(df, v)) for sub in SUBSETS} for v in VARS}
+        self.station = {v: {s: {sub: EMOS(v, sub).fit(g.assign(**{f"obs_{v}": g[f"stn_{v}"]})) for sub in SUBSETS}
+                            for s, g in station_rows(df, v).groupby("location") if len(g) >= 200}  # as the test required
+                        for v in station_vars}
         self.pit = {}
         return self
 
-    def params(self, X, v):
+    def _own(self, v, location, n):
+        """Per row: the station location whose own EMOS serves v there, else ''. location: a name or one per row."""
+        own = getattr(self, "station", {}).get(v, {})  # packs fitted before station EMOS have none
+        loc = np.broadcast_to(np.asarray("" if location is None else location, dtype=object), (n,))
+        return np.where(np.isin(loc, list(own)), loc, "")
+
+    def params(self, X, v, location=None):
         """mu, sd per row using all available NWP models (fallback subset when one is missing); NaN if none."""
         mu, sd = np.full(len(X), np.nan), np.full(len(X), np.nan)
         avail = X[[f"{v}_{s}" for s in SRC]].notna().values
         used = [None] * len(X)
-        for sub in SUBSETS:
-            k = np.all([avail[:, SRC.index(s)] for s in sub], axis=0) & np.isnan(mu)
-            if k.any():
-                mu[k], sd[k] = self.models[v][sub].params(X[k])
-                for i in np.flatnonzero(k):
-                    used[i] = sub
+        own = self._own(v, location, len(X))
+        for models, rows in [(self.station[v][s], own == s) for s in set(own) - {""}] + [(self.models[v], own == "")]:
+            for sub in SUBSETS:
+                k = rows & np.all([avail[:, SRC.index(m)] for m in sub], axis=0) & np.isnan(mu)
+                if k.any():
+                    mu[k], sd[k] = models[sub].params(X[k])
+                    for i in np.flatnonzero(k):
+                        used[i] = sub
         return mu, sd, used
 
     def _g(self, v):
         return self.pit.get(v)
 
-    def quantiles(self, v, mu, sd, season, levels):
+    def quantiles(self, v, mu, sd, season, levels, location=None):
         g = self._g(v)
         lv = np.broadcast_to(np.asarray(levels)[None, :], (len(mu), len(levels)))
         p = g.inverse(lv, np.asarray(season)[:, None]) if g else lv
+        if g:
+            p = np.where((self._own(v, location, len(mu)) == "")[:, None], p, lv)
         return ppf(v, mu[:, None], sd[:, None], p)
 
-    def prob(self, v, mu, sd, season, t, op):
+    def prob(self, v, mu, sd, season, t, op, location=None):
         F = cdf(v, mu, sd, t)
         g = self._g(v)
-        G = g.apply(F, season) if g else F
+        G = np.where(self._own(v, location, len(F)) == "", g.apply(F, season), F) if g else F
         return 1 - G if op == ">=" else G
 
-    def mean(self, v, mu, sd, season):
-        return self.quantiles(v, mu, sd, season, np.linspace(0.005, 0.995, 100)).mean(axis=1)
+    def mean(self, v, mu, sd, season, location=None):
+        return self.quantiles(v, mu, sd, season, np.linspace(0.005, 0.995, 100), location).mean(axis=1)
 
 
 # ── verification ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -377,7 +396,7 @@ def deploy(df, u_season=None, res=None, dest=None):
     default backend/nwp_models (only when no registry decides what is in production)."""
     from research import served as mod  # pickle by the importable module path, even when run as python -m
     out = dest or MODELS_DIR
-    s = mod.Served().fit(df)
+    s = mod.Served().fit(df, STATION_EMOS)
     if u_season is None:  # refit without a new evaluation: keep the maps from the last full evaluation
         old = MODELS_DIR / "served.pickle"
         s.pit = pickle.loads(old.read_bytes()).pit if old.exists() else {}
@@ -391,7 +410,8 @@ def deploy(df, u_season=None, res=None, dest=None):
     meta = json.loads(meta_f.read_text(encoding="utf-8")) if meta_f.exists() else {}
     meta_f = out / "meta.json"
     meta.update({"served": "served.pickle", "deployed": {v: "emos" for v in VARS},
-                 "calibration": {v: ("PIT map per season, IMD stations Palakkad, Thrissur, Coimbatore" if v in s.pit else "none (did not verify better)") for v in VARS},
+                 "calibration": {v: ("PIT map per season, IMD stations Palakkad, Thrissur, Coimbatore" if v in s.pit else "none (did not verify better)")
+                                 + ("; at those three locations, EMOS fitted on the station's own record" if v in s.station else "") for v in VARS},
                  "event_models": {ev: "served distribution" for ev in EVENTS},
                  "trained_through": str(df.date.max().date()), "rain_target": rain_target_note(df), "rain_window": "0830",
                  "refitted_at": dt.datetime.now().isoformat(timespec="seconds")})
@@ -423,6 +443,17 @@ def self_check():
     assert abs(dry.mean() - (yr < 1).mean()) < 0.03, (dry.mean(), (yr < 1).mean())
     pr = [s.prob("precip", mur, sdr, season, t, ">=") for t in (1.0, 35.5, 64.5)]
     assert (pr[2] <= pr[1] + 1e-12).all() and (pr[1] <= pr[0] + 1e-12).all()
+    # a station's own EMOS serves its location, unmapped; every other location keeps the pooled EMOS and the map
+    X = pd.DataFrame({"lead": 1, "clim_mean_tmax": 30.0, "tmax_gfs": 31.0, "tmax_ecmwf": 31.0, "tmax_icon": np.nan}, index=range(2))
+    pooled, local = EMOS("tmax", ("gfs", "ecmwf")), EMOS("tmax", ("gfs", "ecmwf"))
+    pooled.par, local.par = {1: (np.zeros(3), np.ones(3), np.r_[30.0, 0, 0, 0, 0, 0])}, {1: (np.zeros(3), np.ones(3), np.r_[33.0, 0, 0, 0, 0, 0])}
+    s.models, s.station = {"tmax": {("gfs", "ecmwf"): pooled}}, {"tmax": {"Palakkad": {("gfs", "ecmwf"): local}}}
+    m_, s_, used = s.params(X, "tmax", np.array(["Palakkad", "Alathur"], dtype=object))
+    assert list(m_) == [33.0, 30.0] and used == [("gfs", "ecmwf")] * 2, (m_, used)
+    assert list(s.params(X, "tmax")[0]) == [30.0, 30.0]  # no location: pooled everywhere, as before
+    q2 = s.quantiles("tmax", m_, s_, np.zeros(2, int), np.array([0.1, 0.9]), np.array(["Palakkad", "Alathur"], dtype=object))
+    raw = ppf("tmax", m_[:, None], s_[:, None], np.array([[0.1, 0.9]]))
+    assert np.allclose(q2[0], raw[0]) and not np.allclose(q2[1], raw[1])  # the map widens only the pooled location
 
 
 def main(argv=None):

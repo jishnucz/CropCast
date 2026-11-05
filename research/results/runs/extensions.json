@@ -1,0 +1,468 @@
+{
+ "note": "Two extensions of the served forecast, tested on the frozen paper data at the three IMD stations exactly as the served\nforecast is tested (research/served.py: blocked cross-validation, and the clean 2026 hold-out trained before 2026):\n\n1. Station-specific EMOS: for each station, EMOS fitted on that station's own observations. The served forecast is EMOS\n   fitted on ERA5 (temperature) or IMD gridded rain at all locations, plus for temperature the station map. Two maps in\n   cross-validation: fitted at the other two stations ('served', the paper's leave-one-station-out test, what a\n   location without a station gets), and fitted at all three stations outside the test block ('served_map_all', as\n   deployed at a station location, which also learns from its own station). The 2026 hold-out map uses all three\n   stations' pre-2026 data, as deployed.\n2. Rain with a censored, shifted gamma distribution (research.csgd), trained like the served rain EMOS on IMD gridded\n   rain on the 08:30 window and scored against the station gauges.\n\n99-quantile CRPS, 80% central interval (temperature) and dry-day Brier score (rain); paired daily CRPS differences with\nDiebold-Mariano tests, Holm-adjusted over all comparisons. Exploratory: the paper's frozen results are unchanged.",
+ "data": "research/datasets/paper_v1/pairs.csv.gz",
+ "variables": {
+  "tmax": {
+   "rows": 17049,
+   "cv": {
+    "served": {
+     "n": 17049,
+     "crps": 0.9026144329613556,
+     "coverage80": 0.7571705085342249
+    },
+    "station_emos": {
+     "n": 17049,
+     "crps": 0.8462037814653917,
+     "coverage80": 0.7666138776467828
+    },
+    "station_emos_vs_served": {
+     "mean_diff": -0.05654946910038189,
+     "ci95": [
+      -0.07779438496525562,
+      -0.035159460225276495
+     ],
+     "dm_p": 4.6678832466007236e-07,
+     "n_days": 957
+    },
+    "by_station": {
+     "Palakkad": {
+      "served": {
+       "n": 5699,
+       "crps": 1.080627269631811,
+       "coverage80": 0.6318652395157045
+      },
+      "station_emos": {
+       "n": 5699,
+       "crps": 0.990049254619583,
+       "coverage80": 0.7662747850500088
+      },
+      "served_map_all": {
+       "n": 5699,
+       "crps": 1.0732427346951923,
+       "coverage80": 0.6862607474995613
+      }
+     },
+     "Thrissur": {
+      "served": {
+       "n": 5693,
+       "crps": 0.8903840069000967,
+       "coverage80": 0.7734059371157562
+      },
+      "station_emos": {
+       "n": 5693,
+       "crps": 0.8768205427787329,
+       "coverage80": 0.7519761110135254
+      },
+      "served_map_all": {
+       "n": 5693,
+       "crps": 0.9269530182591348,
+       "coverage80": 0.7563674688213595
+      }
+     },
+     "Coimbatore": {
+      "served": {
+       "n": 5657,
+       "crps": 0.735588210472726,
+       "coverage80": 0.8670673501856108
+      },
+      "station_emos": {
+       "n": 5657,
+       "crps": 0.6704787375087733,
+       "coverage80": 0.7816864062223794
+      },
+      "served_map_all": {
+       "n": 5657,
+       "crps": 0.7000325481780038,
+       "coverage80": 0.8515114018030758
+      }
+     }
+    },
+    "served_map_all": {
+     "n": 17049,
+     "crps": 0.9005594464789796,
+     "coverage80": 0.7645023168514282
+    },
+    "station_emos_vs_served_map_all": {
+     "mean_diff": -0.054263676007758,
+     "ci95": [
+      -0.07914234175948048,
+      -0.031387792330398304
+     ],
+     "dm_p": 1.814551106549267e-05,
+     "n_days": 957
+    }
+   },
+   "holdout_2026": {
+    "served": {
+     "n": 5283,
+     "crps": 0.8543052893732845,
+     "coverage80": 0.7624455801627863
+    },
+    "station_emos": {
+     "n": 5283,
+     "crps": 0.8098669495544355,
+     "coverage80": 0.7853492333901193
+    },
+    "station_emos_vs_served": {
+     "mean_diff": -0.04390096171200449,
+     "ci95": [
+      -0.08601599006480652,
+      -0.003647369070778997
+     ],
+     "dm_p": 0.03954335194549885,
+     "n_days": 295
+    },
+    "by_station": {
+     "Palakkad": {
+      "served": {
+       "n": 1763,
+       "crps": 1.050004530784437,
+       "coverage80": 0.6364152013613159
+      },
+      "station_emos": {
+       "n": 1763,
+       "crps": 0.9636321030468329,
+       "coverage80": 0.7680090754395916
+      }
+     },
+     "Thrissur": {
+      "served": {
+       "n": 1763,
+       "crps": 0.8877987349139168,
+       "coverage80": 0.7413499716392513
+      },
+      "station_emos": {
+       "n": 1763,
+       "crps": 0.8317074226765157,
+       "coverage80": 0.7663074305161657
+      }
+     },
+     "Coimbatore": {
+      "served": {
+       "n": 1757,
+       "crps": 0.6243299296146073,
+       "coverage80": 0.9100739897552647
+      },
+      "station_emos": {
+       "n": 1757,
+       "crps": 0.6336616452167442,
+       "coverage80": 0.8218554354012522
+      }
+     }
+    }
+   }
+  },
+  "tmin": {
+   "rows": 16443,
+   "cv": {
+    "served": {
+     "n": 16443,
+     "crps": 0.5556095541378246,
+     "coverage80": 0.7813659307912182
+    },
+    "station_emos": {
+     "n": 16443,
+     "crps": 0.49592282170692475,
+     "coverage80": 0.7891503983458007
+    },
+    "station_emos_vs_served": {
+     "mean_diff": -0.05953432233518244,
+     "ci95": [
+      -0.0790552025366778,
+      -0.04214660050910362
+     ],
+     "dm_p": 3.2375964131858836e-09,
+     "n_days": 949
+    },
+    "by_station": {
+     "Palakkad": {
+      "served": {
+       "n": 5483,
+       "crps": 0.5980803850344485,
+       "coverage80": 0.7103775305489696
+      },
+      "station_emos": {
+       "n": 5483,
+       "crps": 0.5204711022145428,
+       "coverage80": 0.7911727156666059
+      },
+      "served_map_all": {
+       "n": 5483,
+       "crps": 0.5643028248914037,
+       "coverage80": 0.7543315703082254
+      }
+     },
+     "Thrissur": {
+      "served": {
+       "n": 5321,
+       "crps": 0.5377319266363629,
+       "coverage80": 0.808682578462695
+      },
+      "station_emos": {
+       "n": 5321,
+       "crps": 0.46699433395231843,
+       "coverage80": 0.7876339034016162
+      },
+      "served_map_all": {
+       "n": 5321,
+       "crps": 0.5277338439001616,
+       "coverage80": 0.8154482240180417
+      }
+     },
+     "Coimbatore": {
+      "served": {
+       "n": 5639,
+       "crps": 0.5311831115290445,
+       "coverage80": 0.8246142933144175
+      },
+      "station_emos": {
+       "n": 5639,
+       "crps": 0.49935078079878337,
+       "coverage80": 0.7886150026600461
+      },
+      "served_map_all": {
+       "n": 5639,
+       "crps": 0.5311466787797284,
+       "coverage80": 0.809895371519773
+      }
+     }
+    },
+    "served_map_all": {
+     "n": 16443,
+     "crps": 0.5410983575935787,
+     "coverage80": 0.7931642644286322
+    },
+    "station_emos_vs_served_map_all": {
+     "mean_diff": -0.04543381352294976,
+     "ci95": [
+      -0.06511220587781773,
+      -0.029315713258959583
+     ],
+     "dm_p": 2.1168712045493976e-06,
+     "n_days": 949
+    }
+   },
+   "holdout_2026": {
+    "served": {
+     "n": 5193,
+     "crps": 0.5416983033089915,
+     "coverage80": 0.8166762950125168
+    },
+    "station_emos": {
+     "n": 5193,
+     "crps": 0.5252596735831931,
+     "coverage80": 0.7606393221644522
+    },
+    "station_emos_vs_served": {
+     "mean_diff": -0.01651933726186224,
+     "ci95": [
+      -0.04523197264830917,
+      0.008833677734996341
+     ],
+     "dm_p": 0.24930819146187666,
+     "n_days": 295
+    },
+    "by_station": {
+     "Palakkad": {
+      "served": {
+       "n": 1727,
+       "crps": 0.5400967308587462,
+       "coverage80": 0.7961783439490446
+      },
+      "station_emos": {
+       "n": 1727,
+       "crps": 0.5047626990240067,
+       "coverage80": 0.7990735379270412
+      }
+     },
+     "Thrissur": {
+      "served": {
+       "n": 1715,
+       "crps": 0.5017236472592309,
+       "coverage80": 0.8332361516034985
+      },
+      "station_emos": {
+       "n": 1715,
+       "crps": 0.4763485211681401,
+       "coverage80": 0.7772594752186589
+      }
+     },
+     "Coimbatore": {
+      "served": {
+       "n": 1751,
+       "crps": 0.5824307137869547,
+       "coverage80": 0.8206739006282124
+      },
+      "station_emos": {
+       "n": 1751,
+       "crps": 0.5933812620786417,
+       "coverage80": 0.7064534551684751
+      }
+     }
+    }
+   }
+  },
+  "precip": {
+   "rows": 16416,
+   "cv": {
+    "served": {
+     "n": 16416,
+     "crps": 3.780164722983873,
+     "brier_dry_day": 0.12497580848499032
+    },
+    "station_emos": {
+     "n": 16416,
+     "crps": 3.7858717721556534,
+     "brier_dry_day": 0.11956831332556615
+    },
+    "station_emos_vs_served": {
+     "mean_diff": 0.0003612670738444985,
+     "ci95": [
+      -0.09899374745105319,
+      0.11622016587978623
+     ],
+     "dm_p": 0.9949140876922835,
+     "n_days": 949
+    },
+    "by_station": {
+     "Palakkad": {
+      "served": {
+       "n": 5468,
+       "crps": 4.439782793322043,
+       "brier_dry_day": 0.13865173951233686
+      },
+      "station_emos": {
+       "n": 5468,
+       "crps": 4.4609732519294685,
+       "brier_dry_day": 0.1318138247676496
+      }
+     },
+     "Thrissur": {
+      "served": {
+       "n": 5318,
+       "crps": 5.519808736433546,
+       "brier_dry_day": 0.13078440227494909
+      },
+      "station_emos": {
+       "n": 5318,
+       "crps": 5.574674468128876,
+       "brier_dry_day": 0.1256091321604363
+      }
+     },
+     "Coimbatore": {
+      "served": {
+       "n": 5630,
+       "crps": 1.4962893282885839,
+       "brier_dry_day": 0.10620669789306642
+      },
+      "station_emos": {
+       "n": 5630,
+       "crps": 1.4405240583743353,
+       "brier_dry_day": 0.10196910708592997
+      }
+     }
+    },
+    "csgd": {
+     "n": 16416,
+     "crps": 3.8278348880554818,
+     "brier_dry_day": 0.13161515283468903
+    },
+    "csgd_vs_served": {
+     "mean_diff": 0.04880778826114971,
+     "ci95": [
+      -0.004156834784186474,
+      0.10576965975166085
+     ],
+     "dm_p": 0.10719258882935123,
+     "n_days": 949
+    }
+   },
+   "holdout_2026": {
+    "served": {
+     "n": 5160,
+     "crps": 3.451884878762612,
+     "brier_dry_day": 0.12134914027301462
+    },
+    "station_emos": {
+     "n": 5160,
+     "crps": 3.484384018568045,
+     "brier_dry_day": 0.1167251076778996
+    },
+    "station_emos_vs_served": {
+     "mean_diff": 0.025930888987607374,
+     "ci95": [
+      -0.1474169610186531,
+      0.20918801877914872
+     ],
+     "dm_p": 0.7794333197928383,
+     "n_days": 294
+    },
+    "by_station": {
+     "Palakkad": {
+      "served": {
+       "n": 1718,
+       "crps": 4.0597667510867534,
+       "brier_dry_day": 0.13285898106957544
+      },
+      "station_emos": {
+       "n": 1718,
+       "crps": 4.190923319613103,
+       "brier_dry_day": 0.1356090941785471
+      }
+     },
+     "Thrissur": {
+      "served": {
+       "n": 1712,
+       "crps": 5.310590700074699,
+       "brier_dry_day": 0.14030768758481718
+      },
+      "station_emos": {
+       "n": 1712,
+       "crps": 5.3324807615823016,
+       "brier_dry_day": 0.13109506778433547
+      }
+     },
+     "Coimbatore": {
+      "served": {
+       "n": 1730,
+       "crps": 1.008852842497198,
+       "brier_dry_day": 0.09115784577226464
+      },
+      "station_emos": {
+       "n": 1730,
+       "crps": 0.9538775773912688,
+       "brier_dry_day": 0.08375166229620559
+      }
+     }
+    },
+    "csgd": {
+     "n": 5160,
+     "crps": 3.4350685691033145,
+     "brier_dry_day": 0.12989785183885927
+    },
+    "csgd_vs_served": {
+     "mean_diff": -0.01248301871279575,
+     "ci95": [
+      -0.073899617155538,
+      0.04534450856252893
+     ],
+     "dm_p": 0.6822741212215726,
+     "n_days": 294
+    }
+   }
+  }
+ },
+ "holm_adjusted_p": {
+  "tmin cv station_emos_vs_served": 3.2375964131858836e-08,
+  "tmax cv station_emos_vs_served": 4.201094921940651e-06,
+  "tmin cv station_emos_vs_served_map_all": 1.693496963639518e-05,
+  "tmax cv station_emos_vs_served_map_all": 0.0001270185774584487,
+  "tmax holdout_2026 station_emos_vs_served": 0.2372601116729931,
+  "precip cv csgd_vs_served": 0.5359629441467562,
+  "tmin holdout_2026 station_emos_vs_served": 0.9972327658475066,
+  "precip holdout_2026 csgd_vs_served": 1.0,
+  "precip holdout_2026 station_emos_vs_served": 1.0,
+  "precip cv station_emos_vs_served": 1.0
+ },
+ "runtime_s": 775
+}

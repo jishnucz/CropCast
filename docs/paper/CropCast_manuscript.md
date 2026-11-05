@@ -508,7 +508,7 @@ For a smallholder district in Kerala with three free model forecasts and 2.7 yea
 5. **The decisions themselves verify.** The go/wait calls the application shows were right on 91–95% of "go" days, with relative economic value 0.27–0.57.
 6. **A model trained once stays good.** It kept its skill for a year, so a refit should replace it only when it verifies better.
 
-The next steps are a longer record, more gauges and a field study with farmers. On the forecasting side, three extensions are promising: predictors from the ensemble systems themselves (51 ECMWF and 31 GFS members), which measure uncertainty better than three models can; station-specific EMOS parameters (Lerch and Baran, 2017) to capture each station's own bias; and a censored, shifted gamma distribution for rain (Scheuerer and Hamill, 2015). Sharper heat-day probabilities and better amounts on extreme-rain days are the clearest targets for improvement.
+The next steps are a longer record, more gauges and a field study with farmers. On the forecasting side, a follow-up test on the same data supports EMOS parameters fitted to each station's own record (Lerch and Baran, 2017): at the stations it lowered the temperature CRPS by about 0.05 °C in cross-validation (p < 0.001 after Holm correction) and by 0.02–0.04 °C in 2026, where the gains were not significant after the correction. A censored, shifted gamma distribution for rain (Scheuerer and Hamill, 2015) did not improve on the censored logistic. Predictors from the ensemble systems themselves (51 ECMWF and 31 GFS members) are now archived every day, so the same test can follow for them. Sharper heat-day probabilities and better amounts on extreme-rain days are the clearest targets for improvement.
 
 ---
 

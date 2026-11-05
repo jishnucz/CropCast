@@ -128,6 +128,12 @@ def log_live():
     finally:
         N.ARCHIVE_HOOK = None
     log(f"live forecasts logged for {done} locations (raw inputs archived)" + (f"; failed {failed}" if failed else ""))
+    try:  # ensemble members, collected until research.ensemble has enough days to train on
+        from . import ensemble
+        s = ensemble.archive_today()
+        log(f"ensembles archived for {s['issue_date']}: {s['rows']} rows" + (f"; failed {s['failed']}" if s["failed"] else ""))
+    except Exception as e:
+        log(f"ensemble archive skipped: {e}")
 
 
 def full():

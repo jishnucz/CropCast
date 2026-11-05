@@ -171,9 +171,10 @@ def consistency(a, b, days):
     season = season_of(df.date)
     out = {}
     for v in VARS:
-        (ma, sa, _), (mb, sb, _) = pa.params(df, v), pb.params(df, v)
+        loc = df.location.values
+        (ma, sa, _), (mb, sb, _) = pa.params(df, v, loc), pb.params(df, v, loc)
         ok = ~np.isnan(ma) & ~np.isnan(mb)
-        mean_a, mean_b = pa.mean(v, ma[ok], sa[ok], season[ok]), pb.mean(v, mb[ok], sb[ok], season[ok])
+        mean_a, mean_b = pa.mean(v, ma[ok], sa[ok], season[ok], loc[ok]), pb.mean(v, mb[ok], sb[ok], season[ok], loc[ok])
         out[v] = {"rows": int(ok.sum()), "mean_abs_diff": float(np.abs(mean_a - mean_b).mean()),
                   "sigma_ratio": float(np.median(sa[ok] / sb[ok]))}
     return out
@@ -231,10 +232,10 @@ def replay(version, X):
     out = {}
     for v in VARS:
         Z[f"clim_mean_{v}"] = [clim.loc[(l, int(y)), f"clim_mean_{v}"] for l, y in zip(Z.location, Z.doy)]
-        mu, sd, _ = pack.params(Z, v)
+        mu, sd, _ = pack.params(Z, v, Z.location.values)
         q, ok = np.full((len(Z), len(LV)), np.nan), ~np.isnan(mu)
         if ok.any():
-            q[ok] = pack.quantiles(v, mu[ok], sd[ok], np.asarray(season)[ok], LV)
+            q[ok] = pack.quantiles(v, mu[ok], sd[ok], np.asarray(season)[ok], LV, Z.location.values[ok])
         out[v] = q
     return out
 
