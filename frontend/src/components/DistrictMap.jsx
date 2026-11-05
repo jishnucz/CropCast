@@ -1,5 +1,5 @@
 /** District map: every forecast location coloured by its highest chance of the chosen hazard in the next six days.
- * Data: /api/forecast/district (live, post-processed GFS/ECMWF/ICON). */
+ * Data: /api/forecast/district (live, post-processed GFS/ECMWF/ICON); optional satellite rain layer (NASA IMERG). */
 import { useEffect, useState } from "react";
 import { MapContainer, TileLayer, CircleMarker, Tooltip } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
@@ -12,13 +12,17 @@ const color = (p) => (p == null ? "#9aa6b2" : p >= 0.6 ? "#b8461b" : p >= 0.3 ? 
 // pests and diseases this week's weather favours (rice, KAU bulletin triggers): worst level at each location
 const RISK = { high: 0.9, watch: 0.45 };
 const riskOf = (r) => Math.max(0, ...(r.disease_risk || []).map((x) => RISK[x.level] || 0));
+// NASA GIBS: IMERG half-hourly rain rate, latest published time ("default"); tiles exist to zoom 6 and are scaled up
+const IMERG = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/IMERG_Precipitation_Rate_30min/default/default/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png";
+const IMERG_SCALE = [["0.1", "#00764e"], ["0.5", "#4ec300"], ["1", "#c3e400"], ["2", "#ffb006"], ["5", "#ff4233"], ["10", "#e70000"], ["20+", "#9c0000"]];  // GPM_Precipitation_Rate colormap, mm/h
 
 export default function DistrictMap({ season, onPick }) {
   const { t, locale, place, language } = useLanguage();
   const [rows, setRows] = useState(null);
   const [err, setErr] = useState(null);
   const [hazard, setHazard] = useState("rain_35");
-  const day = (iso) => (iso ? new Date(iso + "T00:00:00").toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" }) : "–");
+  const [sat, setSat] = useState(false);
+  const day =(iso) => (iso ? new Date(iso + "T00:00:00").toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" }) : "–");
 
   useEffect(() => {
     setRows(null); setErr(null);
@@ -43,8 +47,17 @@ export default function DistrictMap({ season, onPick }) {
           {HAZARDS.map((k) => <button key={k} aria-pressed={hazard === k} onClick={() => setHazard(k)}>{t(`mp_${k}`)}</button>)}
           <button aria-pressed={pests} onClick={() => setHazard("pests")}>{t("mapPests")}</button>
         </div>
+        <button className="chip" aria-pressed={sat} onClick={() => setSat((s) => !s)}>{t("satRain")}</button>
       </div>
 
+      {sat && (
+        <div className="msg msg-plain">
+          <div className="chip-row" aria-hidden="true">{IMERG_SCALE.map(([v, c]) => (
+            <span key={v} style={{ display: "inline-flex", alignItems: "center", gap: 4, marginRight: 10 }}>
+              <span style={{ width: 14, height: 14, background: c, display: "inline-block", borderRadius: 2 }} />{v}</span>))} mm/h</div>
+          <p className="muted" style={{ margin: "6px 0 0" }}>{t("satRainNote")}</p>
+        </div>
+      )}
       {err && <div className="msg msg-error">{t("mp_error")}: {err}.</div>}
       {!rows && !err && <div className="msg msg-plain">{t("mp_loading")}</div>}
 
@@ -53,6 +66,7 @@ export default function DistrictMap({ season, onPick }) {
           <div className="map">
             <MapContainer center={[10.8, 76.55]} zoom={9} style={{ height: "100%", width: "100%" }} scrollWheelZoom={false}>
               <TileLayer attribution="&copy; OpenStreetMap contributors" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+              {sat && <TileLayer attribution="Rain: NASA GPM IMERG via GIBS" url={IMERG} opacity={0.7} maxNativeZoom={6} maxZoom={18} />}
               {ok.map((r) => {
                 const p = value(r);
                 return (

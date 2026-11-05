@@ -22,9 +22,14 @@ const name = (m) => MODEL[m] || (m?.startsWith("legacy:") ? `Earlier model (${m.
 const n1 = (x) => (x == null ? "–" : x.toFixed(1));
 const STATIONS = ["Palakkad", "Thrissur", "Coimbatore"];
 
+// why a reference's report for yesterday may not be there yet
+const LATE = { ogimet: "No station report for {d} has arrived yet",
+  era5: "ERA5 for {d} has not arrived yet: it comes about 5 days late",
+  imerg_late: "IMERG Late rain for {d} has not arrived yet: the day's 24 hours end at 08:30 IST the next morning, and IMERG Late follows about half a day later" };
+
 function Yesterday({ day }) {
   const rows = day.observations.filter((o) => VAR[`${o.variable}|${o.window}`]);
-  if (!rows.length) return <p className="muted">No station report for {day.date} has arrived yet{day.forecasts_awaiting ? ` (${day.forecasts_awaiting} forecasts are waiting for it)` : ""}.</p>;
+  if (!rows.length) return <p className="muted">{(LATE[day.reference] || LATE.ogimet).replace("{d}", day.date)}{day.forecasts_awaiting ? ` (${day.forecasts_awaiting} forecasts are waiting for it)` : ""}.</p>;
   return (
     <div className="grid-3">
       {rows.map((o) => (
@@ -93,10 +98,14 @@ export default function LiveRecord() {
       <div className="chip-row" role="group" aria-label="Location" style={{ marginTop: 8 }}>
         {locs.map((s) => <button key={s} className="chip" aria-pressed={s === loc} onClick={() => setLoc(s)}>{s}</button>)}
       </div>
-      {day && <><h3 style={{ marginTop: 14 }}>Yesterday ({day.date}): what was forecast the day before, and what the station measured</h3><Yesterday day={day} /></>}
+      {day && <><h3 style={{ marginTop: 14 }}>Yesterday ({day.date}): what was forecast the day before, and {ref === "ogimet" ? "what the station measured" : ref === "era5" ? "the ERA5 estimate" : "the satellite estimate"}</h3><Yesterday day={day} /></>}
       <h3 style={{ marginTop: 18 }}>So far, one day ahead</h3>
       <Summary data={exact} />
       <Summary data={approx} approx />
+      {![exact, approx].some((d) => (d?.rows || []).some((r) => r.sample_rule !== "hidden")) && st?.record_start?.[loc] && (
+        <p className="muted">No accuracy numbers yet: they appear once a forecast has 30 checked days, so that a few lucky or unlucky days cannot mislead.
+          The record at {loc} began on {st.record_start[loc]}; with station reports the first numbers show from about {new Date(Date.parse(st.record_start[loc]) + 31 * 864e5).toISOString().slice(0, 10)}{ref === "era5" ? ", about 5 days later for ERA5" : ""}.
+          The tested accuracy over 2024–2026 is on the accuracy page.</p>)}
       {st?.alerts?.length > 0 && <>
         <h3 style={{ marginTop: 18 }}>Checks that need a look</h3>
         <ul className="stack" style={{ paddingLeft: 18 }}>{st.alerts.map((a, i) => (

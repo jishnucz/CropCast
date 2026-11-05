@@ -209,6 +209,11 @@ def main(argv=None):
                 fetch_bulletins.main(start=(dt.date.today() - dt.timedelta(days=14)).isoformat())
             except Exception as e:
                 log(f"bulletin download skipped: {e}")
+            try:  # IMD's block-level forecast: replaced daily and not archived by IMD, so each issue is kept here
+                from . import fetch_imd_blocks
+                log(f"IMD block forecast: {fetch_imd_blocks.main()}")
+            except Exception as e:
+                log(f"IMD block forecast skipped: {e}")
         dataset.main()
         log("pairs rebuilt")
         try:
@@ -217,7 +222,7 @@ def main(argv=None):
             log(f"monitor skipped: {e}")
         try:  # the verification database: archived forecasts matched to station reports (research/verify)
             from .verify.__main__ import main as verify
-            verify([])
+            verify(["--fetch-imerg"])  # Ogimet is fetched above; IMERG Late only here
             log("verification database updated")
         except Exception as e:
             log(f"verification skipped: {e}")

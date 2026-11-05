@@ -113,6 +113,7 @@ The daily update rebuilds the live pairs, so the live tables move away from the 
 `python -m research.update` runs every day:
 - it logs the day's forecast for every location, archiving the raw model responses it used;
 - it archives the day's ECMWF (51 members) and GFS (31 members) ensemble forecasts at every location (`research.ensemble`, below);
+- it keeps the day's IMD block-level forecast and adds IMERG Late satellite rain to the verification database;
 - it sends the morning alerts;
 - it fetches the new days, rebuilds the pairs and verifies the logged live forecasts.
 
@@ -253,7 +254,9 @@ Settings go in `.env` at the repository root (gitignored; the backend loads it a
   onward, published a year after it ends) as an independent check. NASA POWER is a further comparison only: its rain is
   MERRA-2/GEOS-IT model output, not a measurement
 - Satellite rain (live record only): NASA GPM IMERG Late, half-hourly, 0.1° (GES DISC collection GPM_3IMERGHHL V07,
-  through NASA CMR and Earthdata cloud OPeNDAP), summed over the 08:30–08:30 window. A satellite estimate, not a gauge
+  through NASA CMR and Earthdata cloud OPeNDAP), summed over the 08:30–08:30 window and fetched by the daily update
+  (`research.verify --fetch-imerg`). A satellite estimate, not a gauge. The district map can overlay NASA GIBS's
+  latest half-hourly IMERG image (`IMERG_Precipitation_Rate_30min`; no account needed)
 - Station observations: IMD synoptic stations Palakkad (43335), Thrissur (43357) and Coimbatore (43321). FM-12 SYNOP
   from NOAA ISD (`noaa-global-hourly-pds`, to 2025-08-24, where NOAA's India feed stops) and raw SYNOP from Ogimet (WMO
   GTS, 2025 to the present). The two decodings agree on 99–100% of overlapping days (`research/results/station_sources.json`).
@@ -261,6 +264,10 @@ Settings go in `.env` at the repository root (gitignored; the backend loads it a
   NWP rain summed over the same window (`research.fetch.fetch_rain0830`, `config.RAIN_WINDOW`).
 - Official forecasts: IMD district forecasts printed in KAU agromet advisory bulletins (`research.fetch_bulletins`). Meteostat was checked and not used: its Palakkad rain is model output
   (`metno_forecast`) and about a third of its temperatures are too, not gauge readings.
+- Official block-level forecasts: IMD Meteorological Centre Thiruvananthapuram's five-day forecast for every Kerala block
+  (rain, temperature, humidity, wind, cloud), covering 12 CropCast locations. IMD replaces the PDF daily, so the daily
+  update keeps each issue (`research.fetch_imd_blocks`: `research/data/imd_block_forecasts.csv`, from the issue of
+  4 November 2026). In it, temperature, humidity and wind were the same for every Palakkad block; only rain varied.
 - Live: Open-Meteo forecast API (forecasts, current conditions, FAO-56 reference evapotranspiration)
 - Leaf disease classifier: `wambugu71/crop_leaf_diseases_vit` (rice: leaf blast, brown spot, healthy); captions: BLIP
 - Rice stages and thresholds: `data/palakkad_rice_stage_calendar.csv`, `data/palakkad_crop_stress_thresholds.csv`

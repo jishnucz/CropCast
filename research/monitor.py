@@ -27,6 +27,8 @@ def read_log():
             rec = json.loads(line)
         except json.JSONDecodeError:  # a line torn by concurrent writes before the backend locked its log
             continue
+        if rec.get("source") == "shadow":  # shadow models log no raw inputs; research/verify scores them
+            continue
         for d in rec["days"]:
             for v, q in d["quantiles"].items():
                 # rain is scored only when the line says it is the 08:30-08:30 window, the window of the gauges and of

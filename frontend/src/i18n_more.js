@@ -78,6 +78,7 @@ export const MORE = {
     acc_usualStation: "The usual for the date at that station", acc_range: "The likely range held the real value on {x} of 10 days (the aim is 8).",
     acc_heatWeak: "Chances of a 35 °C day are honest on average but not yet better than the usual for the date at Palakkad and Thrissur: use them as a rough guide.",
     acc_plainLimits: "Very heavy rain is rare, so those chances rest on few cases. The technical details are below.",
+    satRain: "Satellite rain", satRainNote: "Rain in the latest half hour that NASA's IMERG satellite estimate has published (usually 4 to 6 hours ago), in mm per hour. An estimate from space, not a rain gauge.",
   },
   ml: {
     daysShort: "ദിവസം",
@@ -155,6 +156,7 @@ export const MORE = {
     acc_usualStation: "ആ നിലയത്തിൽ ആ തീയതിയിലെ സാധാരണ", acc_range: "സാധ്യതയുള്ള പരിധിയിൽ 10-ൽ {x} ദിവസം യഥാർത്ഥ മൂല്യം വന്നു (ലക്ഷ്യം 8).",
     acc_heatWeak: "35 °C ദിവസത്തിന്റെ സാധ്യത ശരാശരിയിൽ ശരിയാണ്, പക്ഷേ പാലക്കാട്ടും തൃശ്ശൂരും ആ തീയതിയിലെ സാധാരണയേക്കാൾ മെച്ചമല്ല: ഏകദേശ സൂചനയായി മാത്രം എടുക്കുക.",
     acc_plainLimits: "അതിശക്തമായ മഴ അപൂർവമാണ്, അതിനാൽ ആ സാധ്യതകൾ കുറച്ച് സന്ദർഭങ്ങളെ ആശ്രയിക്കുന്നു. സാങ്കേതിക വിവരങ്ങൾ താഴെ.",
+    satRain: "ഉപഗ്രഹ മഴ", satRainNote: "നാസയുടെ IMERG ഉപഗ്രഹ കണക്ക് പ്രസിദ്ധീകരിച്ച ഏറ്റവും പുതിയ അരമണിക്കൂറിലെ മഴ (സാധാരണ 4 മുതൽ 6 മണിക്കൂർ മുമ്പ്), മണിക്കൂറിൽ മി.മീ. ബഹിരാകാശത്തുനിന്നുള്ള കണക്കാണ്, മഴമാപിനിയിലെ അളവല്ല.",
   },
   ta: {
     daysShort: "நாள்",
@@ -232,6 +234,7 @@ export const MORE = {
     acc_usualStation: "அந்த நிலையத்தில் அந்தத் தேதியின் வழக்கம்", acc_range: "வாய்ப்புள்ள வரம்பில் 10-இல் {x} நாட்கள் உண்மை மதிப்பு வந்தது (இலக்கு 8).",
     acc_heatWeak: "35 °C நாளின் வாய்ப்புகள் சராசரியில் சரியானவை, ஆனால் பாலக்காடு, திருச்சூரில் அந்தத் தேதியின் வழக்கத்தை விடச் சிறந்தவை அல்ல: தோராயமான வழிகாட்டியாக மட்டும் கொள்ளவும்.",
     acc_plainLimits: "மிகக் கனமழை அரிது, எனவே அந்த வாய்ப்புகள் குறைந்த நிகழ்வுகளை நம்பியுள்ளன. தொழில்நுட்ப விவரங்கள் கீழே.",
+    satRain: "செயற்கைக்கோள் மழை", satRainNote: "நாசாவின் IMERG செயற்கைக்கோள் மதிப்பீடு வெளியிட்ட சமீபத்திய அரை மணி நேர மழை (பொதுவாக 4 முதல் 6 மணி நேரத்துக்கு முன்), மணிக்கு மி.மீ. விண்வெளியிலிருந்து ஒரு மதிப்பீடு, மழைமானி அளவு அல்ல.",
   },
   hi: {
     daysShort: "दिन",
@@ -309,5 +312,6 @@ export const MORE = {
     acc_usualStation: "उस केंद्र पर उस तारीख़ का सामान्य", acc_range: "संभावित सीमा में 10 में से {x} दिन असली मान आया (लक्ष्य 8)।",
     acc_heatWeak: "35 °C दिन की संभावनाएँ औसतन सही हैं, पर पालक्काड और त्रिशूर में उस तारीख़ के सामान्य से बेहतर नहीं: इन्हें मोटे अनुमान की तरह लें।",
     acc_plainLimits: "बहुत भारी बारिश दुर्लभ है, इसलिए वे संभावनाएँ कम मामलों पर आधारित हैं। तकनीकी विवरण नीचे हैं।",
+    satRain: "उपग्रह से बारिश", satRainNote: "नासा के IMERG उपग्रह अनुमान में प्रकाशित सबसे ताज़ा आधे घंटे की बारिश (आमतौर पर 4 से 6 घंटे पहले), मिमी प्रति घंटा। यह अंतरिक्ष से अनुमान है, वर्षामापी की माप नहीं।",
   },
 };

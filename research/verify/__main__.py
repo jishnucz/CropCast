@@ -16,6 +16,7 @@ from . import db, imerg, ingest, match, report
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--fetch-obs", action="store_true")
+    ap.add_argument("--fetch-imerg", action="store_true", help="IMERG only (the daily update fetches Ogimet itself)")
     ap.add_argument("--db")
     a = ap.parse_args(argv)
     if a.fetch_obs:
@@ -34,7 +35,7 @@ def main(argv=None):
         out["era5"] = ingest.ingest_era5(con)
     except Exception as e:
         out["era5"] = f"skipped: {e}"
-    if a.fetch_obs:
+    if a.fetch_obs or a.fetch_imerg:
         try:  # satellite rain reference (network; never blocks the station verification)
             out["imerg_late"] = imerg.ingest_imerg(con)
         except Exception as e:
