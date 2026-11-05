@@ -66,8 +66,8 @@ On identical cases at the stations (350 KAU bulletins, issued on 211 dates):
 
 | Variable | Our error | Official error | Holm p |
 |---|---|---|---|
-| Max temperature | 1.40 °C | 2.40 °C | 0.41 (not significant) |
-| Min temperature | 0.80 °C | 1.78 °C | 0.056 |
+| Max temperature | 1.40 °C | 2.40 °C | 0.56 (not significant) |
+| Min temperature | 0.80 °C | 1.78 °C | 0.066 |
 | Daily rain | 6.39 mm | 7.40 mm | 0.003 |
 
 Heavy rain of 64.5 mm or more:

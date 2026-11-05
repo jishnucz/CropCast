@@ -197,9 +197,9 @@ At the stations, models trained on IMD gauge-gridded rain beat the same models t
 \subsection{The served forecast and its calibration to the stations}
 \label{sec:served}
 
-Table~\ref{tab:served} summarises the served forecast against the station climatology. Without calibration, Tmax CRPS (1.150\,\degC) is worse than the station climatology (0.978\,\degC; CRPSS $-0.18$): the forecast is too cold (bias $-1.03$\,\degC) and far too sharp, its 80\% interval covering 0.51 of cases. The leave-one-station-out PIT map removes the bias ($+0.12$\,\degC), raises the coverage to 0.76, and lowers the CRPS by 0.249\,\degC{} (95\% CI $-0.321$ to $-0.173$; $p = 1 \times 10^{-9}$) to 0.903\,\degC{} (CRPSS $+0.077$). The 2026 hold-out confirms this (CRPS 1.132 to 0.854\,\degC, CRPSS $+0.096$, coverage 0.76). For Tmin, calibration improves the CRPS from 0.595 to 0.556\,\degC{} ($p = 0.0003$; CRPSS $+0.177$), and in the hold-out from 0.627 to 0.542\,\degC{} (CRPSS $+0.214$; coverage 0.82).
+Table~\ref{tab:served} summarises the served forecast against the station climatology. Without calibration, Tmax CRPS (1.150\,\degC) is worse than the station climatology (0.978\,\degC; CRPSS $-0.18$): the forecast is too cold (bias $-1.03$\,\degC) and far too sharp, its 80\% interval covering 0.51 of cases. The leave-one-station-out PIT map removes the bias ($+0.12$\,\degC), raises the coverage to 0.76, and lowers the CRPS by 0.249\,\degC{} (95\% CI $-0.321$ to $-0.173$; Holm $p = 3 \times 10^{-8}$) to 0.903\,\degC{} (CRPSS $+0.077$). The 2026 hold-out confirms this (CRPS 1.132 to 0.854\,\degC, CRPSS $+0.096$, coverage 0.76). For Tmin, calibration improves the CRPS from 0.595 to 0.556\,\degC{} (Holm $p = 0.006$; CRPSS $+0.177$), and in the hold-out from 0.627 to 0.542\,\degC{} (CRPSS $+0.214$; coverage 0.82).
 
-EMOS trained on gauge-gridded rain is already reliable at the stations (Fig.~\ref{fig:reliability}): its dry-day probabilities follow the observed frequencies closely (reliability error 0.0009), and its 80\% interval covers 0.89 of cases. The station map worsened rain CRPS ($+0.057$~mm, $p = 0.0001$), so rain is served uncalibrated. Served rain has CRPSS $+0.098$ against the station climatology ($+0.074$ in the hold-out), with Brier skill scores against the station climatology of $+0.13$ for dry days, $+0.10$ for at least 2.5~mm, $+0.14$ for at least 35.5~mm and $+0.12$ for at least 64.5~mm.
+EMOS trained on gauge-gridded rain is already reliable at the stations (Fig.~\ref{fig:reliability}): its dry-day probabilities follow the observed frequencies closely (reliability error 0.0009), and its 80\% interval covers 0.89 of cases. The station map worsened rain CRPS ($+0.057$~mm, Holm $p = 0.003$), so rain is served uncalibrated. Served rain has CRPSS $+0.098$ against the station climatology ($+0.074$ in the hold-out), with Brier skill scores against the station climatology of $+0.13$ for dry days, $+0.10$ for at least 2.5~mm, $+0.14$ for at least 35.5~mm and $+0.12$ for at least 64.5~mm.
 
 Skill varies by station. Rain skill is positive at Palakkad (CRPSS $+0.10$) and Thrissur ($+0.12$) but close to zero in the Coimbatore rain shadow ($+0.01$), where the climatology itself is sharp. Calibrated Tmax skill is largest at Coimbatore ($+0.19$) and small at Palakkad ($+0.03$) and Thrissur ($+0.02$). At Palakkad the calibrated Tmax interval still covers only 0.63 of cases, because the leave-one-station-out map does not capture that station's own bias. Calibrated probabilities of Tmax reaching 35\,\degC{} are reliable (reliability error 0.0007) and discriminate well (AUC 0.96), yet their Brier score is worse than the station climatology (BSS $-0.12$): negative at Palakkad ($-0.22$) and Thrissur ($-0.36$), positive at Coimbatore ($+0.23$). Near-threshold heat days at Palakkad and Thrissur are better predicted by the station's own seasonal climatology than by this forecast.
 
@@ -238,7 +238,7 @@ On the 44 station days with at least 64.5~mm of rain (264 forecasts over the six
 
 \subsection{Against the official IMD district forecast}
 
-On identical cases (Table~\ref{tab:official}, Fig.~\ref{fig:official}), the served median has a lower MAE than the official forecast for all three variables: Tmax 1.40 vs 2.40\,\degC{} (Holm $p = 0.41$), Tmin 0.80 vs 1.78\,\degC{} (Holm $p = 0.056$) and rain 6.39 vs 7.40~mm (Holm $p = 0.003$); against IMD gridded rain, 5.67 vs 6.98~mm (Holm $p = 0.031$). The temperature differences are large but not significant after correction, because daily errors are strongly autocorrelated and the effective number of independent days is small. For rain events against the station, with the pre-set threshold of 0.5, the served forecast matches the official forecast's Peirce skill for days with at least 2.5~mm (0.48 vs 0.45) with far fewer false alarms (FAR 0.24 vs 0.42). The official forecast detected 5\% of the 121 forecasts for days with at least 35.5~mm (90 station days) and the served forecast 21\% (Peirce 0.05 vs 0.20). Of the 45 forecasts for the 31 station days with at least 64.5~mm, the official forecast detected none and the served forecast 13\%, with a false-alarm ratio of 0.14.
+On identical cases (Table~\ref{tab:official}, Fig.~\ref{fig:official}), the served median has a lower MAE than the official forecast for all three variables: Tmax 1.40 vs 2.40\,\degC{} (Holm $p = 0.56$), Tmin 0.80 vs 1.78\,\degC{} (Holm $p = 0.066$) and rain 6.39 vs 7.40~mm (Holm $p = 0.003$); against IMD gridded rain, 5.67 vs 6.98~mm (Holm $p = 0.036$). The temperature differences are large but not significant after correction, because daily errors are strongly autocorrelated and the effective number of independent days is small. For rain events against the station, with the pre-set threshold of 0.5, the served forecast matches the official forecast's Peirce skill for days with at least 2.5~mm (0.48 vs 0.45) with far fewer false alarms (FAR 0.24 vs 0.42). The official forecast detected 5\% of the 121 forecasts for days with at least 35.5~mm (90 station days) and the served forecast 21\% (Peirce 0.05 vs 0.20). Of the 45 forecasts for the 31 station days with at least 64.5~mm, the official forecast detected none and the served forecast 13\%, with a false-alarm ratio of 0.14.
 
 \begin{table}[t]
 \centering
@@ -250,8 +250,8 @@ On identical cases (Table~\ref{tab:official}, Fig.~\ref{fig:official}), the serv
 \toprule
 Variable & $n$ & MAE official & MAE served & MAE raw mean & Served $-$ official (95\% CI) & Holm $p$ \\
 \midrule
-Tmax (\degC) & 1,701 & 2.40 & 1.40 & 1.58 & $-0.89$ ($-1.81$, $-0.14$) & 0.41 \\
-Tmin (\degC) & 1,659 & 1.78 & 0.80 & 1.11 & $-0.92$ ($-1.54$, $-0.39$) & 0.056 \\
+Tmax (\degC) & 1,701 & 2.40 & 1.40 & 1.58 & $-0.89$ ($-1.81$, $-0.14$) & 0.56 \\
+Tmin (\degC) & 1,659 & 1.78 & 0.80 & 1.11 & $-0.92$ ($-1.54$, $-0.39$) & 0.066 \\
 Rain (mm) & 1,652 & 7.40 & 6.39 & 6.84 & $-0.97$ ($-1.52$, $-0.55$) & 0.003 \\
 \bottomrule
 \end{tabular}}
@@ -387,6 +387,7 @@ During the preparation of this work the authors used Claude (Anthropic) in order
 \section*{Declaration of competing interest}
 The authors declare no competing interests.
 
+\clearpage
 \appendix
 \setcounter{table}{0}
 

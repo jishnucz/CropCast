@@ -318,13 +318,13 @@ Table 2 summarises the served forecast against the station climatology.
 
 **Temperature.**
 - Without calibration, Tmax CRPS (1.150 °C) is worse than the station climatology (0.978 °C; CRPSS −0.18). The forecast is too cold (bias −1.03 °C) and far too sharp: the 80% interval covers 0.51 of cases.
-- The leave-one-station-out PIT map removes the bias (+0.12 °C) and raises coverage to 0.76. It reduces CRPS by 0.249 °C (95% CI −0.321 to −0.173; p = 1 × 10⁻⁹) to 0.903 °C (CRPSS +0.077).
+- The leave-one-station-out PIT map removes the bias (+0.12 °C) and raises coverage to 0.76. It reduces CRPS by 0.249 °C (95% CI −0.321 to −0.173; Holm p = 3 × 10⁻⁸) to 0.903 °C (CRPSS +0.077).
 - The 2026 hold-out confirms this: Tmax CRPS 1.132 → 0.854, CRPSS +0.096, coverage 0.76.
-- For Tmin, calibration improves CRPS from 0.595 to 0.556 °C (p = 0.0003; CRPSS +0.177). The hold-out gives 0.627 → 0.542 (CRPSS +0.214), with coverage 0.82.
+- For Tmin, calibration improves CRPS from 0.595 to 0.556 °C (Holm p = 0.006; CRPSS +0.177). The hold-out gives 0.627 → 0.542 (CRPSS +0.214), with coverage 0.82.
 
 **Rain.**
 - EMOS trained on gauge-gridded rain is already reliable at the stations (Figure 3). Its dry-day probabilities closely follow the observed frequencies (reliability error 0.0009). Its 80% interval covers 0.89 of cases.
-- The station map worsened rain CRPS (+0.057 mm, p = 0.0001), so rain is served uncalibrated.
+- The station map worsened rain CRPS (+0.057 mm, Holm p = 0.003), so rain is served uncalibrated.
 - Served rain has CRPSS +0.098 against the station climatology (hold-out +0.074).
 - Its Brier skill scores against station climatology are positive for dry days (+0.13), ≥ 2.5 mm (+0.10), ≥ 35.5 mm (+0.14) and ≥ 64.5 mm (+0.12).
 
@@ -365,10 +365,10 @@ Amounts on extreme days are still underestimated, as expected for a statistical 
 ### 4.4 Against the official IMD district forecast
 
 On identical cases (Table 3, Figure 4), the median of the served forecast has a lower mean absolute error than the official forecast for all three variables:
-- **Tmax:** 1.40 vs 2.40 °C (Holm p = 0.41).
-- **Tmin:** 0.80 vs 1.78 °C (Holm p = 0.056).
+- **Tmax:** 1.40 vs 2.40 °C (Holm p = 0.56).
+- **Tmin:** 0.80 vs 1.78 °C (Holm p = 0.066).
 - **Rain:** 6.39 vs 7.40 mm (Holm p = 0.003).
-- **Against IMD gridded rain:** 5.67 vs 6.98 mm (Holm p = 0.031).
+- **Against IMD gridded rain:** 5.67 vs 6.98 mm (Holm p = 0.036).
 
 The temperature differences are large but not significant after correction, because daily errors are strongly autocorrelated and the effective number of independent days is small.
 
@@ -381,8 +381,8 @@ The temperature differences are large but not significant after correction, beca
 
 | Variable | n | MAE official | MAE served | MAE raw mean | Served − official (95% CI) | Holm p |
 |---|---|---|---|---|---|---|
-| Tmax (°C) | 1,701 | 2.40 | 1.40 | 1.58 | −0.89 (−1.81, −0.14) | 0.41 |
-| Tmin (°C) | 1,659 | 1.78 | 0.80 | 1.11 | −0.92 (−1.54, −0.39) | 0.056 |
+| Tmax (°C) | 1,701 | 2.40 | 1.40 | 1.58 | −0.89 (−1.81, −0.14) | 0.56 |
+| Tmin (°C) | 1,659 | 1.78 | 0.80 | 1.11 | −0.92 (−1.54, −0.39) | 0.066 |
 | Rain (mm) | 1,652 | 7.40 | 6.39 | 6.84 | −0.97 (−1.52, −0.55) | 0.003 |
 
 ![Figure 4. Left: mean absolute error at the stations on identical cases. Right: Peirce skill for rain events with the pre-set threshold P ≥ 0.5.](../../research/figures/paper_fig4_official.png)
